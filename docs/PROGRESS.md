@@ -7,7 +7,18 @@
 - [x] `docs/ARCHITECTURE.md`: folders, schema + RLS, state machine, providers, routes, env vars
 - [x] `CLAUDE.md`, `docs/PROGRESS.md`, `docs/LEGAL_TODO.md`
 - [x] Open questions (in the Phase 0 report)
-- [ ] **Owner approval**
+- [x] **Owner approval** (20 Dec 2026)
+
+### Phase 0 decisions (owner did not answer the open questions; these defaults apply until changed)
+
+1. SMS OTP: local Supabase test OTPs only. Production SMS vendor + DLT deferred (LEGAL_TODO #12).
+2. Circles in P1: invite link only, as the spec phases it. Email-domain join stays in Phase 2.
+3. Platform fee in P1: ₹0, shown as "Free during beta" (`fees_config.applies_in_phase1 = false`). Fee logic still built and tested.
+4. Business entity: not needed for P1; blocks Phase 2 payments.
+5. Allowance class: traveller self-declares per trip; no date of birth stored.
+6. Sample corridors: USA→Bengaluru, USA→Hyderabad, UK→Delhi, UAE→Mumbai, UAE→Kochi, Singapore→Chennai, Canada→Delhi, Australia→Bengaluru.
+7. Hindi: drafted by the agent, flagged for native-speaker review (BACKLOG).
+8. Region: Mumbai (ap-south-1) noted for deployment; nothing is deployed.
 
 ## Phase 1 — Core marketplace (pay on handover)
 
