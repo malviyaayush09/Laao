@@ -17,18 +17,21 @@ export interface Viewer {
 /** The signed-in user (verified with Supabase Auth), or null. Cached per request. */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const db = await userClient();
-  const { data, error } = await db.auth.getUser();
-  if (error || !data.user) return null;
+  // getClaims() verifies the JWT signature (locally with the project's JWKS, or via Auth for legacy secrets).
+  const { data, error } = await db.auth.getClaims();
+  const claims = data?.claims;
+  if (error || !claims?.sub) return null;
+  const userId = claims.sub;
   const [{ data: profile }, { data: roles }] = await Promise.all([
-    db.from("profiles").select("*").eq("id", data.user.id).maybeSingle(),
-    db.from("user_roles").select("role").eq("user_id", data.user.id),
+    db.from("profiles").select("*").eq("id", userId).maybeSingle(),
+    db.from("user_roles").select("role").eq("user_id", userId),
   ]);
   if (!profile) return null;
   const roleSet = new Set((roles ?? []).map((r) => r.role));
   return {
-    id: data.user.id,
-    email: data.user.email ?? null,
-    phone: data.user.phone ?? null,
+    id: userId,
+    email: typeof claims.email === "string" && claims.email ? claims.email : null,
+    phone: typeof claims.phone === "string" && claims.phone ? claims.phone : null,
     profile,
     isAdmin: roleSet.has("admin"),
     isModerator: roleSet.has("admin") || roleSet.has("moderator"),

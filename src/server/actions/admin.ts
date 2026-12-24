@@ -1,5 +1,6 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { REFERENCE_TAG } from "@/server/reference";
 import { z } from "zod";
 import { actionViewer } from "@/server/auth";
 import { serviceClient, userClient } from "@/server/db/clients";
@@ -34,6 +35,7 @@ export async function saveConfigRow(input: { table: string; id: string | null; v
       targetId = (data as { id: string }).id;
     }
     await svc.from("audit_admin").insert({ admin_id: admin.id, action: input.id ? "update_config" : "insert_config", target_kind: table, target_id: targetId, before: before as never, after: values as never });
+    revalidateTag(REFERENCE_TAG, "max");
     revalidatePath("/[locale]/admin", "layout");
     return ok(null);
   } catch (e) {

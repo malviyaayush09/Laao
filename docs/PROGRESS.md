@@ -73,14 +73,31 @@ Admin, legal, PWA
 - [x] PWA: manifest, icons, hand-written service worker (offline shell, push), install prompt
 - [x] Sample seed script (40 trips / 80 requests / 8 corridors, SAMPLE)
 
-Acceptance
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm build` clean. Lint, typecheck, 679 unit tests and the build pass; this stays unticked until it is re-run with the real `.env.local`
-- [ ] Playwright full-deal e2e at 390×844. Written (`tests/e2e/full-deal.spec.ts`), **not yet run**: needs the hosted DB
-- [ ] RLS tests (contacts, messages, receipts, cross-user edits). Policies reviewed by a subagent and hardened; tests written (`tests/rls`), **not yet run**: needs the hosted DB
+Acceptance (run 25 Dec 2026 against the hosted dev project)
+- [x] `pnpm lint && pnpm typecheck && pnpm test && pnpm build` clean (679 unit tests)
+- [x] Playwright full-deal e2e at 390×844 passes (`tests/e2e/full-deal.spec.ts`, ~1.4 min)
+- [x] RLS tests (contacts, messages, receipts, cross-user edits, + hardening) pass 25/25; policies reviewed by a subagent
 - [x] Matching tests cover every hard filter and edge case
-- [ ] Lighthouse mobile: Home, Explore, Request detail ≥90 perf / ≥95 a11y; Home JS ≤170 KB gz. Not yet measured: needs the DB
+- [ ] **NOT MET — Lighthouse mobile ≥90 perf.** Measured on the production build, signed in (`tests/perf/lighthouse.ts`):
+  Home 75 / Explore 77 / Request detail 81. Accessibility is 100 on all three, and Home JS is 166.5 KB gzip (≤170 ✓).
+  Remaining cost:
+  - Server data latency. This machine is ~180 ms per round trip from Supabase Mumbai, and Home needs ~4 sequential trips.
+  - Hydration on a slow test machine (Lighthouse CPU benchmark 754).
+  - Next step: re-measure on a Vercel `bom1` preview next to the DB (needs deploy approval), then cut client Links/hydration if still under 90.
 - [x] README 5-minute setup; `.env.example` complete
-- [ ] Report with 6 screenshots and known gaps. Screenshots come from the e2e run
+- [x] Report with 6 screenshots (`tests/e2e/screenshots/`) and known gaps
+
+Fixes made during acceptance:
+- Explicit Data API grants (new Supabase projects don't auto-grant).
+- Sign-in accepts 6–10 digit codes.
+- Quick-reply-only chat messages are allowed.
+- The handover-code input is uncontrolled, so digits typed before hydration are kept.
+- Match notifications are batched (nightly rematch 240 s → 16 s).
+- Performance:
+  - The corridor-map animation is finite.
+  - `getClaims()` replaces Auth round trips.
+  - Only client message namespaces are sent to the browser.
+  - Reference data is cached for 10 min.
 
 ## Phase 2 — Trust and money
 

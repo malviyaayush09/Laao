@@ -54,13 +54,19 @@ export function CorridorMap({ corridors, label }: { corridors: Corridor[]; label
               fill="none" stroke="var(--accent)" strokeWidth={Math.min(4, 1.5 + (c.trips + c.requests) / 6)} className="route-anim" opacity="0.85" />
           );
         })}
-        {[...cities.values()].map((c) => (
-          <g key={c.name}>
-            <circle cx={c.x} cy={c.y} r="5" fill="var(--accent)" stroke="var(--bg)" strokeWidth="2" />
-            <text x={c.x + 8} y={c.y + 4} fontSize="11" fontWeight="800" fill="var(--fg)">{c.name}</text>
-            <text x={c.x + 8} y={c.y + 16} fontSize="9.5" fill="var(--muted)">{c.trips}✈ · {c.requests}🛍</text>
-          </g>
-        ))}
+        {[...cities.values()].map((c) => {
+          // West-coast and southern-tip cities label to the left so neighbours (Bengaluru/Chennai) don't collide.
+          const left = c.x < 135;
+          const tx = left ? c.x - 8 : c.x + 8;
+          const anchor = left ? "end" : "start";
+          return (
+            <g key={c.name}>
+              <circle cx={c.x} cy={c.y} r="5" fill="var(--accent)" stroke="var(--bg)" strokeWidth="2" />
+              <text x={tx} y={c.y + 4} fontSize="11" fontWeight="800" fill="var(--fg)" textAnchor={anchor} paintOrder="stroke" stroke="var(--bg)" strokeWidth="3">{c.name}</text>
+              <text x={tx} y={c.y + 16} fontSize="9.5" fill="var(--fg)" textAnchor={anchor} paintOrder="stroke" stroke="var(--bg)" strokeWidth="3">{c.trips} ✈ · {c.requests} req</text>
+            </g>
+          );
+        })}
       </svg>
     </figure>
   );

@@ -121,7 +121,8 @@ input, select, textarea {
 }
 .route-anim {
   stroke-dasharray: 6 6;
-  animation: dash-flow 1.6s linear infinite;
+  /* Finite: an endless stroke-dashoffset animation repaints every frame and costs battery and main-thread time. */
+  animation: dash-flow 1.6s linear 3;
 }
 @media (prefers-reduced-motion: reduce) {
   .route-anim { animation: none; }
