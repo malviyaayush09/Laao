@@ -1,0 +1,9 @@
+{
+  "crons": [
+    { "path": "/api/cron/sweep-deals", "schedule": "*/30 * * * *" },
+    { "path": "/api/cron/purchase-reminders", "schedule": "30 3 * * *" },
+    { "path": "/api/cron/rematch", "schedule": "30 20 * * *" },
+    { "path": "/api/cron/saved-searches", "schedule": "0 */3 * * *" },
+    { "path": "/api/cron/fx-refresh", "schedule": "0 1 * * *" }
+  ]
+}

@@ -62,7 +62,7 @@ export async function generateTypes(sql: Sql): Promise<string> {
     const n = f.arg_types.length;
     const args = f.arg_types.map((t, i) => {
       const optional = i >= n - f.arg_defaults;
-      return `          ${f.arg_names?.[i] ?? `arg${i}`}${optional ? "?" : ""}: ${tsType(pgToUdt(t), enums)}`;
+      return `          ${f.arg_names?.[i] ?? `arg${i}`}${optional ? "?" : ""}: ${tsType(pgToUdt(t), enums)} | null`;
     }).join("\n");
     const udt = pgToUdt(f.ret);
     const ret = tables.has(udt) ? `Database["public"]["Tables"]["${udt}"]["Row"]` : tsType(udt, enums);
