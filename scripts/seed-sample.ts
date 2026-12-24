@@ -47,10 +47,17 @@ const day = (offset: number) => new Date(Date.now() + 5.5 * 3_600_000 + offset *
 
 async function clear() {
   const { data } = await db.from("profiles").select("id").eq("is_sample", true);
-  for (const p of data ?? []) await db.auth.admin.deleteUser(p.id);
+  const ids = new Set((data ?? []).map((p) => p.id));
+  // Also catch sample auth users from an interrupted run (profile not yet flagged).
+  for (let page = 1; page < 20; page++) {
+    const { data: list } = await db.auth.admin.listUsers({ page, perPage: 200 });
+    for (const u of list?.users ?? []) if (/^sample\d+@laao\.test$/.test(u.email ?? "")) ids.add(u.id);
+    if ((list?.users ?? []).length < 200) break;
+  }
+  for (const id of ids) await db.auth.admin.deleteUser(id);
   await db.from("trips").delete().eq("is_sample", true);
   await db.from("requests").delete().eq("is_sample", true);
-  console.log(`cleared ${data?.length ?? 0} sample users`);
+  console.log(`cleared ${ids.size} sample users`);
 }
 
 async function main() {
