@@ -1,0 +1,160 @@
+"use client";
+import { useTranslations } from "next-intl";
+import { useEffect, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/card";
+import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field";
+import { useRouter } from "@/i18n/navigation";
+import { addDays, todayIst } from "@/lib/dates";
+import { formatInr } from "@/lib/money";
+import { createTrip, earningsPreview } from "@/server/actions/trips";
+
+interface Props {
+  countries: { code: string; name: string }[];
+  cities: { id: string; name: string }[];
+  categories: { slug: string; name: string }[];
+  defaultCity: string;
+}
+
+export function TripForm({ countries, cities, categories, defaultCity }: Props) {
+  const t = useTranslations("trip");
+  const tc = useTranslations("common");
+  const router = useRouter();
+  const [fromCountry, setFromCountry] = useState("");
+  const [toCityId, setToCityId] = useState(defaultCity);
+  const [arrivalDate, setArrivalDate] = useState("");
+  const [preview, setPreview] = useState<{ count: number; totalRewardPaise: number } | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  useEffect(() => {
+    if (!fromCountry || !toCityId) return;
+    let live = true;
+    void earningsPreview({ fromCountry, toCityId, arrivalDate: arrivalDate || undefined }).then((r) => {
+      if (live && r.ok) setPreview(r.data);
+    });
+    return () => { live = false; };
+  }, [fromCountry, toCityId, arrivalDate]);
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    setErrors({});
+    setFormError(null);
+    start(async () => {
+      const res = await createTrip({
+        fromCountry, fromCity: String(f.get("fromCity") ?? ""), toCityId, arrivalDate,
+        departureDate: (f.get("departureDate") as string) || null,
+        spareWeightKg: Number(f.get("spareWeightKg")), maxItemValueRupees: Number(f.get("maxItemValueRupees")),
+        categories: f.getAll("categories").map(String), handoverOptions: f.getAll("handover").map(String) as ("airport" | "meetup" | "courier")[],
+        passengerClass: (f.get("passengerClass") as "resident_or_indian_origin" | "foreign_tourist") ?? "resident_or_indian_origin",
+        flightNumber: (f.get("flightNumber") as string) || null, note: (f.get("note") as string) || null,
+        visibility: f.get("visibility") === "circles" ? "circles" : "public",
+      });
+      if (!res.ok) {
+        setErrors(res.fields ?? {});
+        setFormError(tc("error"));
+        return;
+      }
+      router.push(`/trips/${res.data.id}?posted=1`);
+    });
+  }
+
+  const err = (k: string) => (errors[k] ? tc("required") : undefined);
+  const today = todayIst();
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+      <section aria-live="polite" className="rounded-[var(--radius-card)] border-2 border-accent bg-accent-soft p-4" data-testid="earnings-preview">
+        {preview ? (
+          <>
+            <p className="text-2xl font-extrabold">{t("earningsPreview", { count: preview.count })}</p>
+            {preview.count > 0 ? <p className="text-lg">{t("earningsUpTo", { amount: formatInr(preview.totalRewardPaise) })}</p> : null}
+          </>
+        ) : (
+          <p className="text-lg font-extrabold">{t("earningsHint")}</p>
+        )}
+      </section>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={t("fromCountry")} htmlFor="fromCountry" error={err("fromCountry")}>
+          <Select id="fromCountry" required value={fromCountry} onChange={(e) => setFromCountry(e.target.value)}>
+            <option value="" disabled>—</option>
+            {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+          </Select>
+        </Field>
+        <Field label={t("fromCity")} htmlFor="fromCity" error={err("fromCity")}>
+          <Input id="fromCity" name="fromCity" required minLength={2} maxLength={80} placeholder="San Francisco (SFO)" />
+        </Field>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={t("toCity")} htmlFor="toCityId" error={err("toCityId")}>
+          <Select id="toCityId" required value={toCityId} onChange={(e) => setToCityId(e.target.value)}>
+            <option value="" disabled>—</option>
+            {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+        </Field>
+        <Field label={t("arrivalDate")} htmlFor="arrivalDate" error={err("arrivalDate")}>
+          <Input id="arrivalDate" type="date" required min={today} max={addDays(today, 365)} value={arrivalDate} onChange={(e) => setArrivalDate(e.target.value)} />
+        </Field>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={t("spareWeight")} htmlFor="spareWeightKg" error={err("spareWeightKg")}>
+          <Input id="spareWeightKg" name="spareWeightKg" type="number" inputMode="decimal" min={0.5} max={50} step={0.5} defaultValue={3} required />
+        </Field>
+        <Field label={t("maxValue")} htmlFor="maxItemValueRupees" error={err("maxItemValueRupees")}>
+          <Input id="maxItemValueRupees" name="maxItemValueRupees" type="number" inputMode="numeric" min={500} step={500} defaultValue={50000} required />
+        </Field>
+      </div>
+
+      <fieldset className="flex flex-col gap-1">
+        <legend className="text-sm font-extrabold">{t("passengerClass")}</legend>
+        {(["resident_or_indian_origin", "foreign_tourist"] as const).map((c) => (
+          <label key={c} className="flex min-h-11 items-center gap-3">
+            <input type="radio" name="passengerClass" value={c} defaultChecked={c === "resident_or_indian_origin"} className="size-5 accent-[var(--accent)]" />
+            {t(`class_${c}`)}
+          </label>
+        ))}
+        <p className="text-xs text-muted">{tc("notLegalAdvice")}</p>
+      </fieldset>
+
+      <fieldset className="flex flex-col">
+        <legend className="text-sm font-extrabold">{t("handover")}</legend>
+        {(["airport", "meetup", "courier"] as const).map((h) => (
+          <Checkbox key={h} name="handover" value={h} defaultChecked={h === "meetup"} label={t(`handover_${h}`)} />
+        ))}
+      </fieldset>
+
+      <details className="rounded-xl border-2 border-line p-3">
+        <summary className="min-h-11 cursor-pointer content-center font-extrabold">{t("categories")} · {t("flightNumber")} · {t("note")}</summary>
+        <div className="mt-3 flex flex-col gap-4">
+          <fieldset>
+            <legend className="text-sm text-muted">{t("categoriesHint")}</legend>
+            <div className="grid grid-cols-2">
+              {categories.map((c) => <Checkbox key={c.slug} name="categories" value={c.slug} label={c.name} />)}
+            </div>
+          </fieldset>
+          <Field label={t("departureDate")} htmlFor="departureDate" optionalLabel={tc("optional")}>
+            <Input id="departureDate" name="departureDate" type="date" min={today} max={arrivalDate || undefined} />
+          </Field>
+          <Field label={t("flightNumber")} htmlFor="flightNumber" optionalLabel={tc("optional")} error={err("flightNumber")}>
+            <Input id="flightNumber" name="flightNumber" placeholder="AI 176" autoCapitalize="characters" />
+          </Field>
+          <Field label={t("note")} htmlFor="note" optionalLabel={tc("optional")}>
+            <Textarea id="note" name="note" maxLength={500} />
+          </Field>
+          <Field label={t("visibility")} htmlFor="visibility">
+            <Select id="visibility" name="visibility" defaultValue="public">
+              <option value="public">{t("vis_public")}</option>
+              <option value="circles">{t("vis_circles")}</option>
+            </Select>
+          </Field>
+        </div>
+      </details>
+
+      {formError ? <Alert>{formError}</Alert> : null}
+      <Button type="submit" size="full" disabled={pending || !fromCountry || !toCityId || !arrivalDate}>{pending ? tc("saving") : t("submit")}</Button>
+    </form>
+  );
+}

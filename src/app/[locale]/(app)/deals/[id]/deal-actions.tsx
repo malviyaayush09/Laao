@@ -1,0 +1,195 @@
+"use client";
+import { useTranslations } from "next-intl";
+import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { Alert, Card } from "@/components/ui/card";
+import { Checkbox, Field, Input, Textarea } from "@/components/ui/field";
+import { useRouter } from "@/i18n/navigation";
+import { formatInr } from "@/lib/money";
+import {
+  cancelDeal, enterHandoverCode, getHandoverCode, markTransit, rateDeal, receiptUrl, respondToOffer, uploadReceipt,
+} from "@/server/actions/deals";
+import type { DealEvent, DealStatus, Side } from "@/server/deals/machine";
+
+interface Props {
+  dealId: string;
+  side: Side;
+  status: DealStatus;
+  events: DealEvent[];
+  latestReward: number;
+  countersLeft: number;
+  offerExpires: string | null;
+  hasReceipt: boolean;
+  rated: boolean;
+  otherName: string;
+  attemptsLeft: number;
+  currency: string;
+}
+
+const TAGS = ["on_time", "friendly", "as_described", "good_packing", "clear_comms"] as const;
+
+export function DealActions(p: Props) {
+  const t = useTranslations("deal");
+  const tc = useTranslations("common");
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [counter, setCounter] = useState(String(p.latestReward));
+  const [showCounter, setShowCounter] = useState(false);
+  const [code, setCode] = useState<string | null>(null);
+  const [entered, setEntered] = useState("");
+  const [stars, setStars] = useState(5);
+  const [tags, setTags] = useState<string[]>([]);
+  const [comment, setComment] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState("");
+  const can = (e: DealEvent) => p.events.includes(e);
+
+  const errText = (code: string, fields?: Record<string, string>) => {
+    if (code === "code_wrong") return t("codeWrong", { left: Number(fields?.attemptsLeft ?? 0) });
+    if (code === "code_locked") return t("codeLocked");
+    if (code === "code_expired") return t("codeExpired");
+    if (code === "code_used") return t("codeUsed");
+    if (code === "stale_state") return t("staleState");
+    if (["not_allowed", "not_your_turn", "wrong_actor", "counter_limit", "offer_expired", "request_taken"].includes(code)) return t("notAllowed");
+    return tc("error");
+  };
+  const run = (fn: () => Promise<{ ok: boolean; error?: string; fields?: Record<string, string> }>) => {
+    setError(null);
+    start(async () => {
+      const res = await fn();
+      if (!res.ok) { setError(errText(res.error ?? "", res.fields)); return; }
+      router.refresh();
+    });
+  };
+
+  return (
+    <section className="flex flex-col gap-3" aria-live="polite">
+      {error ? <Alert>{error}</Alert> : null}
+
+      {p.status === "OFFERED" ? (
+        <Card className="flex flex-col gap-3">
+          <p className="font-extrabold">{can("accept") ? t("yourTurn") : t("theirTurn", { when: p.offerExpires ?? "" })}</p>
+          {can("accept") ? (
+            <div className="flex flex-wrap gap-2">
+              <Button disabled={pending} onClick={() => run(() => respondToOffer({ dealId: p.dealId, action: "accept" }))}>{t("accept", { amount: formatInr(p.latestReward * 100) })}</Button>
+              {can("counter") ? <Button variant="secondary" disabled={pending} onClick={() => setShowCounter((s) => !s)}>{t("counter")}</Button> : null}
+              <Button variant="ghost" disabled={pending} onClick={() => run(() => respondToOffer({ dealId: p.dealId, action: "decline" }))}>{t("decline")}</Button>
+            </div>
+          ) : null}
+          {showCounter && can("counter") ? (
+            <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); run(() => respondToOffer({ dealId: p.dealId, action: "counter", rewardRupees: Number(counter) })); setShowCounter(false); }}>
+              <Field label={t("counterLabel")} htmlFor="counter" hint={t("countersLeft", { count: p.countersLeft })}>
+                <Input id="counter" type="number" inputMode="numeric" min={100} step={50} value={counter} onChange={(e) => setCounter(e.target.value)} />
+              </Field>
+              <Button type="submit" disabled={pending}>{tc("submit")}</Button>
+            </form>
+          ) : null}
+          {can("withdraw") ? <Button variant="ghost" size="sm" disabled={pending} onClick={() => run(() => respondToOffer({ dealId: p.dealId, action: "withdraw" }))}>{t("withdraw")}</Button> : null}
+        </Card>
+      ) : null}
+
+      {can("purchase") ? (
+        <Card>
+          <form className="flex flex-col gap-3" onSubmit={(e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            fd.set("dealId", p.dealId);
+            fd.set("currency", p.currency);
+            run(() => uploadReceipt(fd));
+          }}>
+            <Field label={t("receiptFile")} htmlFor="receipt">
+              <Input id="receipt" name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required />
+            </Field>
+            <Field label={`${t("receiptTotal")} (${p.currency})`} htmlFor="total" optionalLabel={tc("optional")}>
+              <Input id="total" name="total" type="number" inputMode="decimal" step="0.01" min={0} />
+            </Field>
+            <Button type="submit" disabled={pending}>{t("uploadReceipt")}</Button>
+          </form>
+        </Card>
+      ) : null}
+
+      {p.hasReceipt ? (
+        <Button variant="secondary" size="sm" className="self-start" onClick={() => start(async () => {
+          const r = await receiptUrl({ dealId: p.dealId });
+          if (r.ok && r.data) window.open(r.data.url, "_blank", "noopener");
+        })}>{t("viewReceipt")}</Button>
+      ) : null}
+
+      {can("depart") ? <Button disabled={pending} onClick={() => run(() => markTransit({ dealId: p.dealId, event: "depart" }))}>{t("markDeparted")}</Button> : null}
+      {can("land") ? <Button disabled={pending} onClick={() => run(() => markTransit({ dealId: p.dealId, event: "land" }))}>{t("markLanded")}</Button> : null}
+
+      {p.side === "requester" && ["ACCEPTED", "PURCHASED", "IN_TRANSIT", "LANDED"].includes(p.status) ? (
+        <Card className="flex flex-col gap-2">
+          <h2 className="text-lg">{t("handoverTitle")}</h2>
+          {code ? (
+            <p className="text-center text-4xl font-extrabold tracking-[0.3em]" data-testid="handover-code" aria-label={code.split("").join(" ")}>{code}</p>
+          ) : (
+            <Button variant="secondary" disabled={pending} onClick={() => start(async () => {
+              const r = await getHandoverCode({ dealId: p.dealId });
+              if (r.ok) setCode(r.data.code); else setError(errText(r.error));
+            })}>{t("showCode")}</Button>
+          )}
+          <p className="text-sm text-muted">{t("codeHint")}</p>
+        </Card>
+      ) : null}
+
+      {can("deliver") ? (
+        <Card>
+          <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); run(() => enterHandoverCode({ dealId: p.dealId, code: entered })); }}>
+            <Field label={t("enterCode")} htmlFor="hcode">
+              <Input id="hcode" inputMode="numeric" autoComplete="off" maxLength={7} className="text-center text-2xl tracking-[0.4em]" value={entered} onChange={(e) => setEntered(e.target.value.replace(/[^\d ]/g, ""))} />
+            </Field>
+            <Button type="submit" disabled={pending || entered.replace(/\s/g, "").length !== 6}>{t("confirmHandover")}</Button>
+          </form>
+        </Card>
+      ) : null}
+
+      {p.status === "DELIVERED" && !p.rated ? (
+        <Card>
+          <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); run(() => rateDeal({ dealId: p.dealId, stars, tags, comment: comment || undefined })); }}>
+            <h2 className="text-lg">{t("rateTitle", { name: p.otherName })}</h2>
+            <fieldset>
+              <legend className="text-sm font-extrabold">{t("stars")}</legend>
+              <div className="flex gap-1">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <label key={n} className="flex size-11 cursor-pointer items-center justify-center text-3xl">
+                    <input type="radio" name="stars" value={n} checked={stars === n} onChange={() => setStars(n)} className="sr-only" />
+                    <span aria-hidden className={n <= stars ? "text-accent" : "text-line"}>★</span>
+                    <span className="sr-only">{n}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="text-sm font-extrabold">{t("tags")}</legend>
+              <div className="grid grid-cols-2">
+                {TAGS.map((tag) => (
+                  <Checkbox key={tag} checked={tags.includes(tag)} onChange={(e) => setTags((prev) => e.target.checked ? [...prev, tag] : prev.filter((x) => x !== tag))} label={t(`tag_${tag}`)} />
+                ))}
+              </div>
+            </fieldset>
+            <Field label={t("comment")} htmlFor="comment">
+              <Textarea id="comment" maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />
+            </Field>
+            <Button type="submit" disabled={pending}>{t("submitRating")}</Button>
+          </form>
+        </Card>
+      ) : null}
+      {p.status === "DELIVERED" && p.rated ? <Alert tone="ok">{t("ratingHidden")}</Alert> : null}
+
+      {can("cancel") ? (
+        cancelling ? (
+          <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); run(() => cancelDeal({ dealId: p.dealId, reason })); }}>
+            <Field label={t("cancelReason")} htmlFor="reason">
+              <Input id="reason" required minLength={2} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />
+            </Field>
+            <Button type="submit" variant="danger" disabled={pending || reason.trim().length < 2}>{t("cancelDeal")}</Button>
+          </form>
+        ) : (
+          <Button variant="danger" size="sm" className="self-start" onClick={() => setCancelling(true)}>{t("cancelDeal")}</Button>
+        )
+      ) : null}
+    </section>
+  );
+}

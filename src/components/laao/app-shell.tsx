@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { BellIcon, CompassIcon, HandshakeIcon, HomeIcon, PlusIcon, SettingsIcon, UserIcon } from "./icons";
 import { NavLink } from "./nav-link";
+import { Pwa } from "./pwa";
 
 /** Bottom tab bar on mobile, sidebar from 1024 px. */
 export async function AppShell({ children, unread, isAdmin }: { children: ReactNode; unread: number; isAdmin: boolean }) {
@@ -51,6 +52,7 @@ export async function AppShell({ children, unread, isAdmin }: { children: ReactN
           </Link>
         </header>
         <main id="main" className="mx-auto w-full max-w-2xl px-4 pb-28 pt-4 lg:pb-10">{children}</main>
+        <Pwa />
       </div>
 
       <nav aria-label={t("primary")} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
