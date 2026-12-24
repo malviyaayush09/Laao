@@ -67,7 +67,7 @@
     "emailLabel": "Email",
     "sendCode": "Send code",
     "sending": "Sending…",
-    "codeLabel": "6-digit code",
+    "codeLabel": "Sign-in code",
     "codeSentTo": "Code sent to {target}",
     "verify": "Verify and continue",
     "verifying": "Checking…",

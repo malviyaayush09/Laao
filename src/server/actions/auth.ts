@@ -9,7 +9,8 @@ const MAX_CODES_PER_HOUR = 5;
 
 const emailSchema = z.object({ email: z.string().trim().toLowerCase().email().max(254) });
 const phoneSchema = z.object({ phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/) });
-const codeSchema = z.string().trim().regex(/^\d{6}$/);
+/** Supabase projects can issue 6–10 digit codes (Auth → OTP length). */
+const codeSchema = z.string().trim().regex(/^\d{6,10}$/);
 
 async function rateLimited(target: string): Promise<boolean> {
   const db = serviceClient();

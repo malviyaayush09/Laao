@@ -67,7 +67,7 @@
     "emailLabel": "ईमेल",
     "sendCode": "कोड भेजें",
     "sending": "भेज रहे हैं…",
-    "codeLabel": "6 अंकों का कोड",
+    "codeLabel": "साइन-इन कोड",
     "codeSentTo": "कोड भेजा गया: {target}",
     "verify": "वेरिफ़ाई करें और आगे बढ़ें",
     "verifying": "जाँच हो रही है…",

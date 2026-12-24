@@ -37,7 +37,6 @@ export function DealActions(p: Props) {
   const [counter, setCounter] = useState(String(p.latestReward));
   const [showCounter, setShowCounter] = useState(false);
   const [code, setCode] = useState<string | null>(null);
-  const [entered, setEntered] = useState("");
   const [stars, setStars] = useState(5);
   const [tags, setTags] = useState<string[]>([]);
   const [comment, setComment] = useState("");
@@ -136,11 +135,16 @@ export function DealActions(p: Props) {
 
       {can("deliver") ? (
         <Card>
-          <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); run(() => enterHandoverCode({ dealId: p.dealId, code: entered })); }}>
+          {/* Uncontrolled: digits typed before hydration on slow networks are kept. */}
+          <form className="flex flex-col gap-3" onSubmit={(e) => {
+            e.preventDefault();
+            const code = String(new FormData(e.currentTarget).get("code") ?? "");
+            run(() => enterHandoverCode({ dealId: p.dealId, code }));
+          }}>
             <Field label={t("enterCode")} htmlFor="hcode">
-              <Input id="hcode" inputMode="numeric" autoComplete="off" maxLength={7} className="text-center text-2xl tracking-[0.4em]" value={entered} onChange={(e) => setEntered(e.target.value.replace(/[^\d ]/g, ""))} />
+              <Input id="hcode" name="code" inputMode="numeric" autoComplete="off" pattern="\d{3} ?\d{3}" maxLength={7} required className="text-center text-2xl tracking-[0.4em]" />
             </Field>
-            <Button type="submit" disabled={pending || entered.replace(/\s/g, "").length !== 6}>{t("confirmHandover")}</Button>
+            <Button type="submit" disabled={pending}>{t("confirmHandover")}</Button>
           </form>
         </Card>
       ) : null}

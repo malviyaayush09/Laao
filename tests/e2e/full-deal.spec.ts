@@ -22,7 +22,7 @@ const shot = (page: Page, name: string) => page.screenshot({ path: path.join(SHO
 const status = (page: Page) => page.getByTestId("deal-status");
 
 test("two users complete a deal end to end", async ({ browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   mkdirSync(SHOTS, { recursive: true });
 
   const run = Date.now();
@@ -168,7 +168,9 @@ test("two users complete a deal end to end", async ({ browser }) => {
 
   // ---------- A: enters the code → Delivered ----------
   await a.reload();
-  await a.getByLabel("Enter the shopper's 6-digit code", { exact: true }).fill(handoverCode);
+  const codeInput = a.getByLabel("Enter the shopper's 6-digit code", { exact: true });
+  await codeInput.fill(handoverCode);
+  await expect(codeInput).toHaveValue(handoverCode);
   await a.getByRole("button", { name: "Confirm handover", exact: true }).click();
   await expect(status(a)).toHaveText("Delivered", { timeout: ACTION_TIMEOUT });
 

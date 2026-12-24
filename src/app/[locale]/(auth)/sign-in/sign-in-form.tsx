@@ -78,11 +78,11 @@ export function SignInForm({ phoneEnabled }: { phoneEnabled: boolean }) {
         <form onSubmit={verify} className="flex flex-col gap-4" noValidate>
           <p className="text-[15px]">{t("codeSentTo", { target })}</p>
           <Field label={t("codeLabel")} htmlFor="code">
-            <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required
-              className="text-center text-2xl tracking-[0.5em]" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
+            <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6,10}" maxLength={10} required
+              className="text-center text-2xl tracking-[0.3em]" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
           </Field>
           {error ? <Alert>{error}</Alert> : null}
-          <Button type="submit" size="full" disabled={pending || code.length !== 6}>{pending ? t("verifying") : t("verify")}</Button>
+          <Button type="submit" size="full" disabled={pending || code.length < 6}>{pending ? t("verifying") : t("verify")}</Button>
           <Button variant="ghost" onClick={() => { setSent(false); setCode(""); setError(null); }}>{t("changeTarget")}</Button>
         </form>
       )}

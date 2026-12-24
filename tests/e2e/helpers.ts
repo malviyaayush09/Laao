@@ -47,7 +47,7 @@ export async function readOtp(email: string, since: Date): Promise<string> {
       .limit(1);
     if (error) throw new Error(`dev_outbox read failed: ${error.message}`);
     const row = data?.[0] as { subject: string | null; body: string } | undefined;
-    const code = row ? (/(\d{6})/.exec(row.subject ?? "")?.[1] ?? /(\d{6})/.exec(row.body)?.[1]) : undefined;
+    const code = row ? (/(\d{6,10})/.exec(row.subject ?? "")?.[1] ?? /(\d{6,10})/.exec(row.body)?.[1]) : undefined;
     if (code) return code;
     await new Promise((r) => setTimeout(r, 500));
   }
@@ -63,9 +63,9 @@ export async function signIn(page: Page, email: string): Promise<void> {
   await page.getByLabel("Email", { exact: true }).fill(email);
   const since = new Date();
   await page.getByRole("button", { name: "Send code", exact: true }).click();
-  await expect(page.getByLabel("6-digit code")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel("Sign-in code")).toBeVisible({ timeout: 30_000 });
   const code = await readOtp(email, since);
-  await page.getByLabel("6-digit code").fill(code);
+  await page.getByLabel("Sign-in code").fill(code);
   await page.getByRole("button", { name: "Verify and continue", exact: true }).click();
   await page.waitForURL(/\/onboarding/, { timeout: 30_000 });
 }
