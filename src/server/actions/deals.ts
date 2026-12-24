@@ -264,9 +264,14 @@ export async function sendChatImage(form: FormData): Promise<ActionResult> {
     if (!(file instanceof File) || file.size === 0 || file.size > 5 * 1024 * 1024) return fail("invalid_input");
     const ext = RECEIPT_TYPES[file.type];
     if (!ext || ext === "pdf") return fail("invalid_input");
-    const { deal } = await partyDeal(dealId, viewer.id);
+    const { deal, side } = await partyDeal(dealId, viewer.id);
     if (!["ACCEPTED", "PURCHASED", "IN_TRANSIT", "LANDED", "DELIVERED", "COMPLETED", "DISPUTED"].includes(deal.status)) return fail("chat_locked");
     const db = serviceClient();
+    const other = side === "traveller" ? deal.requester_id : deal.traveller_id;
+    if (other) {
+      const { data: blocked } = await db.from("blocks").select("blocker_id").or(`and(blocker_id.eq.${viewer.id},blocked_id.eq.${other}),and(blocker_id.eq.${other},blocked_id.eq.${viewer.id})`).limit(1);
+      if (blocked?.length) return fail("blocked");
+    }
     const path = `${deal.id}/${randomUUID()}.${ext}`;
     const up = await db.storage.from("chat-images").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type });
     if (up.error) throw up.error;

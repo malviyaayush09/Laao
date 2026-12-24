@@ -35,6 +35,9 @@ async function push(): Promise<void> {
     });
     console.log("ok");
   }
+  // Definer helpers read RLS-forced tables; they rely on the owner (postgres) bypassing RLS.
+  const [role] = await sql<{ rolbypassrls: boolean; rolsuper: boolean }[]>`select rolbypassrls, rolsuper from pg_roles where rolname = 'postgres'`;
+  if (!role?.rolbypassrls && !role?.rolsuper) console.warn("⚠ postgres role does not bypass RLS: helper functions on forced-RLS tables will see no rows.");
   process.stdout.write("→ seed.sql … ");
   await sql.unsafe(readFileSync(path.join("supabase", "seed.sql"), "utf8"));
   console.log("ok");
