@@ -132,28 +132,46 @@ export async function rematch(scope: { tripId?: string; requestId?: string }, op
 
 async function notifyNewMatches(db: Db, pairs: { tripId: string; requestId: string }[], reqRows: Tables<"requests">[], tripRows: Tables<"trips">[], today: string) {
   if (!pairs.length) return;
-  const { data: rows } = await db.from("matches").select("*").in("request_id", pairs.map((p) => p.requestId)).in("trip_id", pairs.map((p) => p.tripId));
   const reqById = new Map(reqRows.map((r) => [r.id, r]));
   const tripById = new Map(tripRows.map((t) => [t.id, t]));
-  const notifiedToday = new Set<string>();
-  for (const m of rows ?? []) {
+  const pending: { id: string; trip_id: string; request_id: string; notified_requester_at: string | null; notified_traveller_at: string | null }[] = [];
+  const reqIds = [...new Set(pairs.map((p) => p.requestId))];
+  for (let i = 0; i < reqIds.length; i += 200) {
+    const { data } = await db.from("matches").select("id, trip_id, request_id, notified_requester_at, notified_traveller_at")
+      .in("request_id", reqIds.slice(i, i + 200)).eq("is_stale", false).or("notified_requester_at.is.null,notified_traveller_at.is.null");
+    pending.push(...(data ?? []));
+  }
+
+  // Build at most one notification per (user, request) and per (user, trip) per IST day, in memory.
+  const outbox = new Map<string, Parameters<typeof notify>[0]>();
+  const requesterIds: string[] = [];
+  const travellerIds: string[] = [];
+  for (const m of pending) {
     const req = reqById.get(m.request_id);
     const trip = tripById.get(m.trip_id);
     if (!req || !trip) continue;
-    // Requester: one per request per day unless urgent or high reward.
     if (!m.notified_requester_at && req.requester_id) {
       const daysToDeadline = req.needed_by ? diffDays(today, req.needed_by) : null;
       const suggestion = suggestReward({ itemPaise: req.price_inr_paise, weightKg: Number(req.est_weight_kg) * req.quantity, daysToDeadline, corridorAcceptedRewardsPaise: [] });
-      const last = notifiedToday.has(req.id) ? today : null;
-      if (shouldNotifyMatch({ lastNotifiedDay: last, today, daysToDeadline, rewardPaise: req.reward_paise, suggestedHighPaise: suggestion.highPaise })) {
-        await notify({ userId: req.requester_id, event: "new_match", params: { title: req.title }, link: `/requests/${req.id}`, dedupeKey: `match:req:${req.id}:${today}` });
-        notifiedToday.add(req.id);
+      const key = `match:req:${req.id}:${today}`;
+      const already = outbox.has(key);
+      if (!already || shouldNotifyMatch({ lastNotifiedDay: today, today, daysToDeadline, rewardPaise: req.reward_paise, suggestedHighPaise: suggestion.highPaise })) {
+        outbox.set(key, { userId: req.requester_id, event: "new_match", params: { title: req.title }, link: `/requests/${req.id}`, dedupeKey: key });
       }
-      await db.from("matches").update({ notified_requester_at: new Date().toISOString() }).eq("id", m.id);
+      requesterIds.push(m.id);
     }
     if (!m.notified_traveller_at && trip.traveller_id) {
-      await notify({ userId: trip.traveller_id, event: "new_match", params: { title: req.title }, link: `/trips/${trip.id}`, dedupeKey: `match:trip:${trip.id}:${today}` });
-      await db.from("matches").update({ notified_traveller_at: new Date().toISOString() }).eq("id", m.id);
+      const key = `match:trip:${trip.id}:${today}`;
+      if (!outbox.has(key)) outbox.set(key, { userId: trip.traveller_id, event: "new_match", params: { title: req.title }, link: `/trips/${trip.id}`, dedupeKey: key });
+      travellerIds.push(m.id);
     }
   }
+
+  const now = new Date().toISOString();
+  for (let i = 0; i < requesterIds.length; i += 200) await db.from("matches").update({ notified_requester_at: now }).in("id", requesterIds.slice(i, i + 200));
+  for (let i = 0; i < travellerIds.length; i += 200) await db.from("matches").update({ notified_traveller_at: now }).in("id", travellerIds.slice(i, i + 200));
+
+  const jobs = [...outbox.values()];
+  const CONCURRENCY = 8;
+  for (let i = 0; i < jobs.length; i += CONCURRENCY) await Promise.all(jobs.slice(i, i + CONCURRENCY).map(notify));
 }
