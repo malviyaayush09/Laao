@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 0 — Plan ✅ (awaiting approval)
+## Phase 0 — Plan ✅ (approved 20 Dec 2026)
 
 - [x] Spec read; saved as `LAAO_SPEC.md`
 - [x] Research (subagent) → `docs/RESEARCH.md`, gaps → `docs/BACKLOG.md`
@@ -22,55 +22,65 @@
 
 ## Phase 1 — Core marketplace (pay on handover)
 
+### Phase 1 deviations (decided 20–25 Dec 2026)
+
+- **Hosted Supabase dev project instead of local Supabase.** Docker can't be installed on the owner's machine. The owner chose a free hosted project, used only for test and sample data. Scripts refuse any remote DB other than `LAAO_DEV_PROJECT_REF`. `scripts/db.ts` applies migrations without the Supabase CLI and uses the CLI's history table. `pnpm db:check` validates the migrations offline in PGlite.
+- **Email sign-in code is the working sign-in path in dev.** The code is created by Supabase Auth (admin generateLink) and delivered through our EmailProvider; the mock writes it to `dev_outbox`. Phone OTP is built but switched off until an SMS provider and DLT registration are in place (LEGAL_TODO #12). Google sign-in is not wired (optional in the spec; in BACKLOG).
+- **Stricter than ARCHITECTURE §3.10:**
+  - Trips, requests, messages and ratings are written only by server actions (zod + restricted check + safety scan), never directly by clients.
+  - Circles are visible to members only.
+  - `is_admin()` reads `user_roles` directly; there is no JWT access-token hook.
+- **RLS hardening:** migration `…0010` applies the subagent review findings. Not done: moderators can still read all messages (needed for the moderation queue), and SAMPLE posts are shown with a pill rather than hidden.
+
 Foundation
-- [ ] Next.js + TS strict + Tailwind + shadcn scaffold; ESLint/Prettier; Vitest; Playwright (390×844)
-- [ ] Laao design tokens, Overpass self-hosted, light/dark, app shell (bottom tabs / desktop sidebar)
-- [ ] next-intl en + hi, `as-needed` prefix
-- [ ] Supabase local: migrations for P1 tables, RLS on all, helper functions, storage buckets, seed.sql config
-- [ ] Provider interfaces + mocks: fx, email, push, whatsapp, notifier, linkPreview
-- [ ] `src/lib/money.ts`, `src/lib/dates.ts` with tests
+- [x] Next.js 16 + TS strict + Tailwind 4 + hand-styled primitives; ESLint/Prettier; Vitest; Playwright (390×844)
+- [x] Laao design tokens, Overpass self-hosted, light/dark, app shell (bottom tabs / desktop sidebar)
+- [x] next-intl en + hi, `as-needed` prefix (Hindi machine-drafted; native review in BACKLOG)
+- [x] Migrations for P1 tables, RLS enabled and forced on all, helper functions, storage buckets, realtime, seed.sql. Validated offline; **not yet applied to the hosted project**
+- [x] Provider interfaces + mocks: fx, email, push, whatsapp, linkPreview, plus the notifier
+- [x] `src/lib/money.ts`, `src/lib/dates.ts` with tests
 
 Identity and trust
-- [ ] Phone OTP (test OTPs locally) + Google (optional); onboarding ≤3 screens; consent capture
-- [ ] Profiles, badges, public profile; `profile_contacts`
-- [ ] Trust score v1 with breakdown + tests
-- [ ] Circles: create (admin), invite link join, circle-only visibility
+- [x] Email code (+ phone OTP behind a flag); onboarding in 3 screens; consent capture
+- [x] Profiles, badges, public profile; `profile_contacts`
+- [x] Trust score v1 with breakdown, "what raises it" and tests
+- [x] Circles: create (admin), invite-link join, circle-only visibility
 
 Marketplace
-- [ ] Trips: post form with earnings preview, allowance class, return-leg prompt
-- [ ] Requests: link autofill (SSRF-safe), FX conversion, landed-cost card, reward suggestion, restricted-item check
-- [ ] Matching engine: hard filters, score, reasons + unit tests for every filter and edge case
-- [ ] Explore: filters, sort, saved searches with alerts
-- [ ] Customs allowance meter + over-limit warning
+- [x] Trips: post form with earnings preview, allowance class; return leg shown as "coming soon" (the flow itself is Phase 3)
+- [x] Requests: link autofill (SSRF-safe), FX conversion, landed-cost card, reward suggestion, restricted-item check
+- [x] Matching engine: hard filters, score, reasons, unit tests for every filter and edge case
+- [x] Explore: filters, sort, saved searches with alerts
+- [x] Customs allowance meter + over-limit warning
 
 Deals
-- [ ] State machine module + exhaustive tests; `apply_deal_transition()`; deal_events append-only
-- [ ] Offers / counters (max 3) / accept / decline / withdraw / 48 h expiry
-- [ ] Receipt upload (private bucket); manual in-transit / landed
-- [ ] Handover code (HMAC, single use, 7-day expiry, rate limit)
-- [ ] Blind ratings, reveal on both or 7 days; COMPLETED
-- [ ] Deal timeline UI; purchase-deadline auto-cancel
+- [x] State machine module + exhaustive tests; `apply_deal_transition()`; deal_events append-only; SQL/TS parity test
+- [x] Offers / counters (max 3) / accept / decline / withdraw / 48 h expiry (applied lazily and by cron)
+- [x] Receipt upload (private bucket); manual in-transit / landed
+- [x] Handover code (HMAC, single use, 7-day expiry, 5 tries then a 15-min lock)
+- [x] Blind ratings, revealed when both rate or after 7 days; COMPLETED
+- [x] Deal timeline UI; purchase-deadline auto-cancel
 
 Chat and notifications
-- [ ] Realtime chat: images, read receipts, quick replies
-- [ ] Rules-based safety layer + tests; report and block
-- [ ] Notifier: in-app inbox, web push, email (WhatsApp mock); prefs per event/channel; dedupe
-- [ ] Cron routes + local runner
+- [x] Realtime chat (+ 5 s poll fallback): images, read receipts, quick replies
+- [x] Rules-based safety layer + tests; report and block
+- [x] Notifier: in-app inbox, web push (VAPID), email (WhatsApp mock); prefs per event/channel; dedupe
+- [x] Cron routes + local runner (`pnpm cron`), `vercel.json` schedules
 
 Admin, legal, PWA
-- [ ] Admin v1: moderation queue, config editors (with audit), metrics
-- [ ] Legal and safety pages (DRAFT), privacy settings: consent log, data export, account deletion
-- [ ] PWA: manifest, offline shell, install prompt, push
-- [ ] Sample seed script (40 trips / 80 requests / 8 corridors, SAMPLE)
+- [x] Admin v1: moderation queue, config editors (with audit log), metrics
+- [x] Legal and safety pages (DRAFT), privacy settings: consent log, data export, account deletion
+- [x] PWA: manifest, icons, hand-written service worker (offline shell, push), install prompt
+- [x] Sample seed script (40 trips / 80 requests / 8 corridors, SAMPLE)
 
 Acceptance
-- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm build` clean
-- [ ] Playwright full-deal e2e at 390×844
-- [ ] RLS tests (contacts, messages, receipts, cross-user edits) — reviewed by subagent
-- [ ] Matching tests cover every hard filter and edge case
-- [ ] Lighthouse mobile: Home, Explore, Request detail ≥90 perf / ≥95 a11y; Home JS ≤170 KB gz
-- [ ] README 5-minute setup; `.env.example` complete
-- [ ] Report with 6 screenshots and known gaps
+- [ ] `pnpm lint && pnpm typecheck && pnpm test && pnpm build` clean. Lint, typecheck, 679 unit tests and the build pass; this stays unticked until it is re-run with the real `.env.local`
+- [ ] Playwright full-deal e2e at 390×844. Written (`tests/e2e/full-deal.spec.ts`), **not yet run**: needs the hosted DB
+- [ ] RLS tests (contacts, messages, receipts, cross-user edits). Policies reviewed by a subagent and hardened; tests written (`tests/rls`), **not yet run**: needs the hosted DB
+- [x] Matching tests cover every hard filter and edge case
+- [ ] Lighthouse mobile: Home, Explore, Request detail ≥90 perf / ≥95 a11y; Home JS ≤170 KB gz. Not yet measured: needs the DB
+- [x] README 5-minute setup; `.env.example` complete
+- [ ] Report with 6 screenshots and known gaps. Screenshots come from the e2e run
 
 ## Phase 2 — Trust and money
 

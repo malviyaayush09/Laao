@@ -11,3 +11,6 @@
 | Corridor launch playbook: recruit travellers before shoppers on 2–3 corridors | The supply shortage killed the earlier apps; this is go-to-market, not code | RESEARCH #10 |
 | Traveller cancellation deposit (P2+) | A stronger deterrent than the trust-score penalty alone | RESEARCH #3, gap idea |
 | Hindi copy review by a native speaker before launch | Machine-drafted Hindi reads badly and lowers trust | Phase 0 |
+| Google sign-in (OAuth callback route + button) | Optional in the P1 spec; email code works without a Google Cloud project | Phase 1 |
+| Hindi translation of the legal pages | Legal text is English DRAFT pending lawyer review | Phase 1 |
+| Request visibility selector (circles-only requests) | Trips have it; requests post as public in P1 | Phase 1 |
