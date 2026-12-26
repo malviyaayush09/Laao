@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
 import { expect, type Page } from "@playwright/test";
+import { randomBytes } from "node:crypto";
 import { deflateSync } from "node:zlib";
 
 config({ path: ".env.local", quiet: true });
@@ -114,24 +115,16 @@ function chunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([len, td, crc]);
 }
 
-/** A valid 8×8 solid-colour PNG, built in memory (no fixture file). */
-export function tinyPng(size = 8): Buffer {
+/** A real PNG of random pixels, so it stays large: 1700 px is about 8.5 MB, like a phone photo. */
+export function bigPhoto(size = 1700): Buffer {
+  const raw = randomBytes((size * 3 + 1) * size);
+  for (let y = 0; y < size; y++) raw[y * (size * 3 + 1)] = 0;
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);
   ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 2; // colour type: RGB
-  ihdr[10] = 0;
-  ihdr[11] = 0;
-  ihdr[12] = 0;
-  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(size * 3, 0xc8)]);
-  const raw = Buffer.concat(Array.from({ length: size }, () => row));
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", ihdr),
-    chunk("IDAT", deflateSync(raw)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw, { level: 0 })), chunk("IEND", Buffer.alloc(0))]);
 }
 
 /** Deletes test accounts (@laao.test only) with their trips and requests, so runs leave nothing behind in the dev project. */

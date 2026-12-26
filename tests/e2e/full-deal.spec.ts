@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { istDate, onboard, signIn, tinyPng, removeTestUsers } from "./helpers";
+import { bigPhoto, istDate, onboard, signIn, removeTestUsers } from "./helpers";
 
 /**
  * Spec acceptance: A signs up and posts a trip → B posts a matching request → both see the match with
@@ -150,9 +150,18 @@ test("two users complete a deal end to end", async ({ browser }) => {
   await expect(chatB.getByText("Bought it!", { exact: true })).toBeVisible({ timeout: ACTION_TIMEOUT });
   await shot(b, "05-chat.png");
 
+  // A phone-sized photo in chat is shrunk and arrives for the other side.
+  await b.locator('input[type="file"]').setInputFiles({ name: "IMG_2040.png", mimeType: "image/png", buffer: bigPhoto() });
+  await expect(chatA.locator("img")).toBeVisible({ timeout: ACTION_TIMEOUT });
+
   // ---------- A: receipt upload → Bought; departed → In transit; landed → Landed ----------
   await a.goto(`/deals/${dealId}`);
-  await a.getByLabel("Receipt photo or PDF", { exact: true }).setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: tinyPng() });
+  const receipt = a.getByLabel("Receipt photo or PDF", { exact: true });
+  await receipt.setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(12 * 1024 * 1024, 1) });
+  await a.getByRole("button", { name: "Upload receipt and mark bought", exact: true }).click();
+  await expect(a.getByText("This file is 12 MB and the limit is 4 MB.", { exact: false })).toBeVisible();
+  await expect(status(a)).toHaveText("Accepted");
+  await receipt.setInputFiles({ name: "IMG_2041.png", mimeType: "image/png", buffer: bigPhoto() });
   await a.getByRole("button", { name: "Upload receipt and mark bought", exact: true }).click();
   await expect(status(a)).toHaveText("Bought", { timeout: ACTION_TIMEOUT });
   await expect(a.getByRole("button", { name: "View receipt", exact: true })).toBeVisible();

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/field";
 import { formatInstant } from "@/lib/dates";
+import { MAX_UPLOAD_MB, prepareUpload } from "@/lib/upload";
 import { browserClient } from "@/lib/supabase/browser";
 import { chatImageUrls, markChatRead, sendChatImage, sendMessage } from "@/server/actions/deals";
 import { blockUser, report } from "@/server/actions/social";
@@ -66,8 +67,14 @@ export function Chat({ dealId, me, otherId, initial, blocked }: { dealId: string
     setText("");
     start(async () => {
       addOptimistic(temp);
-      const r = await sendMessage({ dealId, body: body || undefined, quickReplyKey });
-      if (!r.ok) setNotice(r.error === "blocked" ? t("blocked") : t("locked"));
+      try {
+        const r = await sendMessage({ dealId, body: body || undefined, quickReplyKey });
+        if (!r.ok) setNotice(r.error === "blocked" ? t("blocked") : t("locked"));
+      } catch {
+        setNotice(t("sendFailed"));
+        if (body) setText(body); // give the message back instead of losing it
+        return;
+      }
       const { data } = await browserClient().from("messages").select("*").eq("deal_id", dealId).order("created_at").limit(200);
       if (data) setMessages(data);
     });
@@ -115,10 +122,24 @@ export function Chat({ dealId, me, otherId, initial, blocked }: { dealId: string
             <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => {
               const f = e.target.files?.[0];
               if (!f) return;
-              const fd = new FormData();
-              fd.set("dealId", dealId);
-              fd.set("file", f);
-              start(async () => { await sendChatImage(fd); });
+              e.target.value = ""; // so the same photo can be picked again
+              setNotice(null);
+              start(async () => {
+                try {
+                  const ready = await prepareUpload(f, { pdf: false });
+                  if ("problem" in ready) {
+                    setNotice(ready.problem === "too_big" ? t("photoTooBig", { size: ready.mb, max: MAX_UPLOAD_MB }) : t("photoType"));
+                    return;
+                  }
+                  const fd = new FormData();
+                  fd.set("dealId", dealId);
+                  fd.set("file", ready.file);
+                  const r = await sendChatImage(fd);
+                  if (!r.ok) setNotice(r.error === "blocked" ? t("blocked") : t("sendFailed"));
+                } catch {
+                  setNotice(t("sendFailed"));
+                }
+              });
             }} />
           </label>
           <label htmlFor="msg" className="sr-only">{t("placeholder")}</label>

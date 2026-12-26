@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { rupeesToPaise } from "@/lib/money";
+import { MAX_UPLOAD_BYTES } from "@/lib/upload";
 import { ActionError, actionViewer } from "@/server/auth";
 import { serviceClient } from "@/server/db/clients";
 import {
@@ -115,7 +116,7 @@ export async function uploadReceipt(form: FormData): Promise<ActionResult> {
     const dealId = uuid.parse(form.get("dealId"));
     const file = form.get("file");
     if (!(file instanceof File) || file.size === 0) return fail("invalid_input", { file: "required" });
-    if (file.size > 5 * 1024 * 1024) return fail("invalid_input", { file: "too_large" });
+    if (file.size > MAX_UPLOAD_BYTES) return fail("invalid_input", { file: "too_large" });
     const ext = RECEIPT_TYPES[file.type];
     if (!ext) return fail("invalid_input", { file: "type" });
     const totalRaw = form.get("total");
@@ -261,7 +262,7 @@ export async function sendChatImage(form: FormData): Promise<ActionResult> {
     const viewer = await actionViewer();
     const dealId = uuid.parse(form.get("dealId"));
     const file = form.get("file");
-    if (!(file instanceof File) || file.size === 0 || file.size > 5 * 1024 * 1024) return fail("invalid_input");
+    if (!(file instanceof File) || file.size === 0 || file.size > MAX_UPLOAD_BYTES) return fail("invalid_input");
     const ext = RECEIPT_TYPES[file.type];
     if (!ext || ext === "pdf") return fail("invalid_input");
     const { deal, side } = await partyDeal(dealId, viewer.id);

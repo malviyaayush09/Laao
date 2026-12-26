@@ -10,6 +10,7 @@ import { formatInr } from "@/lib/money";
 import {
   cancelDeal, enterHandoverCode, getHandoverCode, markTransit, rateDeal, receiptUrl, respondToOffer, uploadReceipt,
 } from "@/server/actions/deals";
+import { MAX_UPLOAD_MB, prepareUpload } from "@/lib/upload";
 import type { DealEvent, DealStatus, Side } from "@/server/deals/machine";
 
 interface Props {
@@ -45,6 +46,7 @@ export function DealActions(p: Props) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [counter, setCounter] = useState(String(p.latestReward));
+  const [fileError, setFileError] = useState<string | null>(null);
   const [showCounter, setShowCounter] = useState(false);
   const [code, setCode] = useState<string | null>(null);
   const [stars, setStars] = useState(5);
@@ -66,9 +68,14 @@ export function DealActions(p: Props) {
   const run = (fn: () => Promise<{ ok: boolean; error?: string; fields?: Record<string, string> }>) => {
     setError(null);
     start(async () => {
-      const res = await fn();
-      if (!res.ok) { setError(errText(res.error ?? "", res.fields)); return; }
-      router.refresh();
+      try {
+        const res = await fn();
+        if (!res.ok) { if (res.error !== "shown") setError(errText(res.error ?? "", res.fields)); return; }
+        router.refresh();
+      } catch {
+        // Offline, or the request was refused: keep the page and what was typed.
+        setError(t("sendFailed"));
+      }
     });
   };
 
@@ -103,17 +110,28 @@ export function DealActions(p: Props) {
           <form className="flex flex-col gap-3" onSubmit={(e) => {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
+            const picked = fd.get("file");
+            if (!(picked instanceof File)) return;
             fd.set("dealId", p.dealId);
             fd.set("currency", p.currency);
-            run(() => uploadReceipt(fd));
+            setFileError(null);
+            run(async () => {
+              const ready = await prepareUpload(picked, { pdf: true });
+              if ("problem" in ready) {
+                setFileError(ready.problem === "too_big" ? t("fileTooBig", { size: ready.mb, max: MAX_UPLOAD_MB }) : t("fileType"));
+                return { ok: false, error: "shown" };
+              }
+              fd.set("file", ready.file);
+              return uploadReceipt(fd);
+            });
           }}>
-            <Field label={t("receiptFile")} htmlFor="receipt">
-              <Input id="receipt" name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required />
+            <Field label={t("receiptFile")} htmlFor="receipt" hint={t("receiptHint", { max: MAX_UPLOAD_MB })} error={fileError ?? undefined}>
+              <Input id="receipt" name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required aria-describedby={fileError ? "receipt-error" : "receipt-hint"} aria-invalid={Boolean(fileError)} onChange={() => setFileError(null)} />
             </Field>
             <Field label={`${t("receiptTotal")} (${p.currency})`} htmlFor="total" optionalLabel={tc("optional")}>
               <Input id="total" name="total" type="number" inputMode="decimal" step="0.01" min={0} />
             </Field>
-            <Button type="submit" disabled={pending}>{t("uploadReceipt")}</Button>
+            <Button type="submit" disabled={pending}>{pending ? t("uploading") : t("uploadReceipt")}</Button>
           </form>
         </div>
       ) : null}

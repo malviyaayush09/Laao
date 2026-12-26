@@ -31,7 +31,11 @@
     "skipToContent": "Skip to content",
     "anyCountry": "Any country",
     "signedOutTitle": "Sign in to continue",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "pageFailed": "This page didn’t load",
+    "pageFailedHint": "Nothing you saved is lost. Try again, or go back home.",
+    "tryAgain": "Try again",
+    "goHome": "Go home"
   },
   "nav": {
     "home": "Home",
@@ -380,7 +384,12 @@
     "youPay": "You pay {amount} at handover",
     "youGet": "You receive {amount} at handover",
     "and": "item and reward",
-    "payOnHandoverHintTraveller": "The shopper pays you directly when you hand it over. Laao never holds the money."
+    "payOnHandoverHintTraveller": "The shopper pays you directly when you hand it over. Laao never holds the money.",
+    "receiptHint": "A photo works best. PDFs can be up to {max} MB.",
+    "fileTooBig": "This file is {size} MB and the limit is {max} MB. Take a photo or screenshot of the receipt instead.",
+    "fileType": "Choose a JPG, PNG or WebP photo, or a PDF.",
+    "uploading": "Uploading…",
+    "sendFailed": "That didn’t go through. Check your connection and try again."
   },
   "timeline": {
     "OFFERED": "Offer made",
@@ -418,7 +427,10 @@
     "reason_other": "Other",
     "reported": "Thanks. Our team will review this.",
     "empty": "Say hello and agree where to meet.",
-    "locked": "Chat opens when both sides accept the deal."
+    "locked": "Chat opens when both sides accept the deal.",
+    "photoTooBig": "This photo is {size} MB and the limit is {max} MB. Try a screenshot of it.",
+    "photoType": "Choose a JPG, PNG or WebP photo.",
+    "sendFailed": "That didn’t send. Check your connection and try again."
   },
   "profile": {
     "title": "Profile",
