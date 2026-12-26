@@ -13,7 +13,7 @@ export function SaveSearch({ kind, filters, label }: { kind: "trips" | "requests
   const router = useRouter();
   if (done) return <Alert tone="ok">{t("saved")}</Alert>;
   return (
-    <Button variant="secondary" size="sm" className="self-start" disabled={pending} onClick={() => start(async () => {
+    <Button variant="ghost"  disabled={pending} onClick={() => start(async () => {
       const clean = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined));
       const r = await saveSearch({ kind, label: label || kind, filters: clean });
       if (r.ok) { setDone(true); router.refresh(); }
@@ -27,11 +27,11 @@ export function SavedSearchList({ title, searches, removeLabel }: { title: strin
   return (
     <section className="flex flex-col gap-2">
       <h2 className="text-lg">{title}</h2>
-      <ul className="flex flex-col gap-2">
+      <ul>
         {searches.map((s) => (
-          <li key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-surface-2 px-3">
+          <li key={s.id} className="flex items-center justify-between gap-2 border-b border-line">
             <span className="text-[15px]">{s.label}</span>
-            <Button variant="ghost" size="sm" disabled={pending} onClick={() => start(async () => { await deleteSearch({ id: s.id }); router.refresh(); })}>{removeLabel}</Button>
+            <Button variant="ghost" disabled={pending} onClick={() => start(async () => { await deleteSearch({ id: s.id }); router.refresh(); })}>{removeLabel}</Button>
           </li>
         ))}
       </ul>

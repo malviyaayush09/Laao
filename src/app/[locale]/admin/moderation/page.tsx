@@ -16,7 +16,7 @@ export default async function ModerationPage() {
   ]);
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl">{t("moderation")}</h1>
+      <h1 className="text-xl">{t("moderation")}</h1>
       <section className="flex flex-col gap-3">
         <h2 className="text-lg">{t("openReports")}</h2>
         {(reports ?? []).length === 0 ? <EmptyState>{t("noReports")}</EmptyState> : null}

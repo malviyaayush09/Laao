@@ -1,8 +1,9 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { ReceiptIcon, StarIcon } from "@/components/laao/icons";
 import { Button } from "@/components/ui/button";
-import { Alert, Card } from "@/components/ui/card";
+import { Alert } from "@/components/ui/card";
 import { Checkbox, Field, Input, Textarea } from "@/components/ui/field";
 import { useRouter } from "@/i18n/navigation";
 import { formatInr } from "@/lib/money";
@@ -19,11 +20,20 @@ interface Props {
   latestReward: number;
   countersLeft: number;
   offerExpires: string | null;
-  hasReceipt: boolean;
   rated: boolean;
-  otherName: string;
-  attemptsLeft: number;
   currency: string;
+}
+
+/** Opens the receipt through a short-lived signed link. */
+export function ReceiptButton({ dealId }: { dealId: string }) {
+  const t = useTranslations("deal");
+  const [pending, start] = useTransition();
+  return (
+    <Button variant="secondary" className="self-start" disabled={pending} onClick={() => start(async () => {
+      const r = await receiptUrl({ dealId });
+      if (r.ok && r.data) window.open(r.data.url, "_blank", "noopener");
+    })}><ReceiptIcon width={20} height={20} />{t("viewReceipt")}</Button>
+  );
 }
 
 const TAGS = ["on_time", "friendly", "as_described", "good_packing", "clear_comms"] as const;
@@ -63,33 +73,33 @@ export function DealActions(p: Props) {
   };
 
   return (
-    <section className="flex flex-col gap-3" aria-live="polite">
+    <div className="flex flex-col gap-4" aria-live="polite">
       {error ? <Alert>{error}</Alert> : null}
 
       {p.status === "OFFERED" ? (
-        <Card className="flex flex-col gap-3">
-          <p className="font-extrabold">{can("accept") ? t("yourTurn") : t("theirTurn", { when: p.offerExpires ?? "" })}</p>
+        <div className="flex flex-col gap-4">
+          <p className={can("accept") ? "text-lg font-extrabold tracking-tight" : "font-semibold"}>{can("accept") ? t("yourTurn") : t("theirTurn", { when: p.offerExpires ?? "" })}</p>
           {can("accept") ? (
-            <div className="flex flex-wrap gap-2">
-              <Button disabled={pending} onClick={() => run(() => respondToOffer({ dealId: p.dealId, action: "accept" }))}>{t("accept", { amount: formatInr(p.latestReward * 100) })}</Button>
-              {can("counter") ? <Button variant="secondary" disabled={pending} onClick={() => setShowCounter((s) => !s)}>{t("counter")}</Button> : null}
-              <Button variant="ghost" disabled={pending} onClick={() => run(() => respondToOffer({ dealId: p.dealId, action: "decline" }))}>{t("decline")}</Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button size="full" disabled={pending} onClick={() => run(() => respondToOffer({ dealId: p.dealId, action: "accept" }))}>{t("accept", { amount: formatInr(p.latestReward * 100) })}</Button>
+              {can("counter") ? <Button variant="secondary" className="flex-1" disabled={pending} onClick={() => setShowCounter((s) => !s)}>{t("counter")}</Button> : null}
+              <Button variant="secondary" className="flex-1" disabled={pending} onClick={() => run(() => respondToOffer({ dealId: p.dealId, action: "decline" }))}>{t("decline")}</Button>
             </div>
           ) : null}
           {showCounter && can("counter") ? (
-            <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); run(() => respondToOffer({ dealId: p.dealId, action: "counter", rewardRupees: Number(counter) })); setShowCounter(false); }}>
+            <form className="flex items-start gap-3" onSubmit={(e) => { e.preventDefault(); run(() => respondToOffer({ dealId: p.dealId, action: "counter", rewardRupees: Number(counter) })); setShowCounter(false); }}>
               <Field label={t("counterLabel")} htmlFor="counter" hint={t("countersLeft", { count: p.countersLeft })}>
                 <Input id="counter" type="number" inputMode="numeric" min={100} step={50} value={counter} onChange={(e) => setCounter(e.target.value)} />
               </Field>
-              <Button type="submit" disabled={pending}>{tc("submit")}</Button>
+              <Button type="submit" variant="ink" className="mt-[1.85rem] min-h-12" disabled={pending}>{tc("submit")}</Button>
             </form>
           ) : null}
-          {can("withdraw") ? <Button variant="ghost" size="sm" disabled={pending} onClick={() => run(() => respondToOffer({ dealId: p.dealId, action: "withdraw" }))}>{t("withdraw")}</Button> : null}
-        </Card>
+          {can("withdraw") ? <Button variant="danger" className="self-start" disabled={pending} onClick={() => run(() => respondToOffer({ dealId: p.dealId, action: "withdraw" }))}>{t("withdraw")}</Button> : null}
+        </div>
       ) : null}
 
       {can("purchase") ? (
-        <Card>
+        <div>
           <form className="flex flex-col gap-3" onSubmit={(e) => {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
@@ -105,24 +115,16 @@ export function DealActions(p: Props) {
             </Field>
             <Button type="submit" disabled={pending}>{t("uploadReceipt")}</Button>
           </form>
-        </Card>
-      ) : null}
-
-      {p.hasReceipt ? (
-        <Button variant="secondary" size="sm" className="self-start" onClick={() => start(async () => {
-          const r = await receiptUrl({ dealId: p.dealId });
-          if (r.ok && r.data) window.open(r.data.url, "_blank", "noopener");
-        })}>{t("viewReceipt")}</Button>
+        </div>
       ) : null}
 
       {can("depart") ? <Button disabled={pending} onClick={() => run(() => markTransit({ dealId: p.dealId, event: "depart" }))}>{t("markDeparted")}</Button> : null}
       {can("land") ? <Button disabled={pending} onClick={() => run(() => markTransit({ dealId: p.dealId, event: "land" }))}>{t("markLanded")}</Button> : null}
 
       {p.side === "requester" && ["ACCEPTED", "PURCHASED", "IN_TRANSIT", "LANDED"].includes(p.status) ? (
-        <Card className="flex flex-col gap-2">
-          <h2 className="text-lg">{t("handoverTitle")}</h2>
+        <div className="flex flex-col gap-2">
           {code ? (
-            <p className="text-center text-4xl font-extrabold tracking-[0.3em]" data-testid="handover-code" aria-label={code.split("").join(" ")}>{code}</p>
+            <p className="rounded-lg bg-surface-2 py-4 text-center text-3xl font-extrabold tabular-nums tracking-[0.12em]" data-testid="handover-code" aria-label={code.split("").join(" ")}>{code}</p>
           ) : (
             <Button variant="secondary" disabled={pending} onClick={() => start(async () => {
               const r = await getHandoverCode({ dealId: p.dealId });
@@ -130,11 +132,11 @@ export function DealActions(p: Props) {
             })}>{t("showCode")}</Button>
           )}
           <p className="text-sm text-muted">{t("codeHint")}</p>
-        </Card>
+        </div>
       ) : null}
 
       {can("deliver") ? (
-        <Card>
+        <div>
           {/* Uncontrolled: digits typed before hydration on slow networks are kept. */}
           <form className="flex flex-col gap-3" onSubmit={(e) => {
             e.preventDefault();
@@ -142,24 +144,23 @@ export function DealActions(p: Props) {
             run(() => enterHandoverCode({ dealId: p.dealId, code }));
           }}>
             <Field label={t("enterCode")} htmlFor="hcode">
-              <Input id="hcode" name="code" inputMode="numeric" autoComplete="off" pattern="\d{3} ?\d{3}" maxLength={7} required className="text-center text-2xl tracking-[0.4em]" />
+              <Input id="hcode" name="code" inputMode="numeric" autoComplete="off" pattern="\d{3} ?\d{3}" maxLength={7} required className="text-center text-xl font-extrabold tabular-nums tracking-[0.2em]" />
             </Field>
             <Button type="submit" disabled={pending}>{t("confirmHandover")}</Button>
           </form>
-        </Card>
+        </div>
       ) : null}
 
       {p.status === "DELIVERED" && !p.rated ? (
-        <Card>
+        <div>
           <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); run(() => rateDeal({ dealId: p.dealId, stars, tags, comment: comment || undefined })); }}>
-            <h2 className="text-lg">{t("rateTitle", { name: p.otherName })}</h2>
             <fieldset>
               <legend className="text-sm font-extrabold">{t("stars")}</legend>
               <div className="flex gap-1">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <label key={n} className="flex size-11 cursor-pointer items-center justify-center text-3xl">
                     <input type="radio" name="stars" value={n} checked={stars === n} onChange={() => setStars(n)} className="sr-only" />
-                    <span aria-hidden className={n <= stars ? "text-accent" : "text-line"}>★</span>
+                    <StarIcon width={30} height={30} className={n <= stars ? "fill-fg" : "text-control"} />
                     <span className="sr-only">{n}</span>
                   </label>
                 ))}
@@ -178,7 +179,7 @@ export function DealActions(p: Props) {
             </Field>
             <Button type="submit" disabled={pending}>{t("submitRating")}</Button>
           </form>
-        </Card>
+        </div>
       ) : null}
       {p.status === "DELIVERED" && p.rated ? <Alert tone="ok">{t("ratingHidden")}</Alert> : null}
 
@@ -191,9 +192,9 @@ export function DealActions(p: Props) {
             <Button type="submit" variant="danger" disabled={pending || reason.trim().length < 2}>{t("cancelDeal")}</Button>
           </form>
         ) : (
-          <Button variant="danger" size="sm" className="self-start" onClick={() => setCancelling(true)}>{t("cancelDeal")}</Button>
+          <Button variant="danger" className="self-start" onClick={() => setCancelling(true)}>{t("cancelDeal")}</Button>
         )
       ) : null}
-    </section>
+    </div>
   );
 }

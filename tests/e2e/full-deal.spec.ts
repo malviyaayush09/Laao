@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { istDate, onboard, signIn, tinyPng } from "./helpers";
+import { istDate, onboard, signIn, tinyPng, removeTestUsers } from "./helpers";
 
 /**
  * Spec acceptance: A signs up and posts a trip → B posts a matching request → both see the match with
@@ -21,6 +21,9 @@ async function newMobilePage(browser: Browser): Promise<Page> {
 const shot = (page: Page, name: string) => page.screenshot({ path: path.join(SHOTS, name), fullPage: true });
 const status = (page: Page) => page.getByTestId("deal-status");
 
+const created: string[] = [];
+test.afterAll(() => removeTestUsers(created));
+
 test("two users complete a deal end to end", async ({ browser }) => {
   test.setTimeout(360_000);
   mkdirSync(SHOTS, { recursive: true });
@@ -28,6 +31,7 @@ test("two users complete a deal end to end", async ({ browser }) => {
   const run = Date.now();
   const emailA = `e2e-a-${run}@laao.test`;
   const emailB = `e2e-b-${run}@laao.test`;
+  created.push(emailA, emailB);
   const nameA = `Traveller ${run}`;
   const nameB = `Shopper ${run}`;
   const itemTitle = `AirPods Pro 3 (e2e) ${run}`;

@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { chromium } from "@playwright/test";
-import { onboard, signIn } from "../e2e/helpers";
+import { onboard, removeTestUsers, signIn } from "../e2e/helpers";
 
 const BASE = process.env.LH_BASE ?? "http://localhost:3000";
 const OUT = "tests/perf/reports";
@@ -16,7 +16,8 @@ mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 } });
 const page = await ctx.newPage();
-await signIn(page, `lh-${Date.now()}@laao.test`);
+const email = `lh-${Date.now()}@laao.test`;
+await signIn(page, email);
 await onboard(page, "Lighthouse");
 // A request detail page from the sample data.
 await page.goto("/explore?tab=requests");
@@ -56,3 +57,4 @@ for (const [name, path] of targets) {
 writeFileSync(headersFile, "{}"); // don't leave a session cookie on disk
 console.log(rows.join("\n"));
 console.log(`home JS (gzip): ${(jsGz / 1024).toFixed(1)} KB across ${scripts.size} scripts`);
+await removeTestUsers([email]);

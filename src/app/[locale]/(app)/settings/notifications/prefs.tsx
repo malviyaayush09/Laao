@@ -12,7 +12,7 @@ export function PrefsTable({ grid }: { grid: Grid[] }) {
   return (
     <div className="flex flex-col gap-4">
       {grid.map((row) => (
-        <fieldset key={row.event} className="rounded-xl border-2 border-line p-3">
+        <fieldset key={row.event} className="rounded-xl border border-line p-3">
           <legend className="px-1 font-extrabold">{row.label}</legend>
           <div className="grid grid-cols-3 gap-1">
             {row.channels.map((c) => (

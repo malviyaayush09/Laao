@@ -16,7 +16,7 @@ export default async function JoinPage({ params }: { params: Promise<{ locale: s
   if (!circle || !circle.is_active) return <Alert>{t("invalidInvite")}</Alert>;
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl">{t("joinTitle", { name: circle.name })}</h1>
+      <h1 className="text-xl">{t("joinTitle", { name: circle.name })}</h1>
       <p className="text-muted">{t("intro")}</p>
       <JoinButton code={code} label={t("join")} />
     </div>

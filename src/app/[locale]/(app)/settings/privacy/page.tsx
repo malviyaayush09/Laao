@@ -17,7 +17,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
   const purposes = ["email_updates", "whatsapp", "push", "marketing"] as const;
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl">{t("title")}</h1>
+      <h1 className="text-xl">{t("title")}</h1>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg">{t("consents")}</h2>
         <p className="text-[15px]">✓ {t("consent_account")}</p>
@@ -32,7 +32,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
       <Card className="flex flex-col gap-2">
         <h2 className="text-lg">{t("export")}</h2>
         <p className="text-sm text-muted">{t("exportHint")}</p>
-        <a href="/api/export" className={buttonVariants({ variant: "secondary", size: "sm", className: "self-start" })} download>{t("export")}</a>
+        <a href="/api/export" className={buttonVariants({ variant: "secondary", className: "self-start" })} download>{t("export")}</a>
       </Card>
       <DeleteAccount />
     </div>

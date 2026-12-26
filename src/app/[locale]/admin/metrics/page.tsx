@@ -49,19 +49,19 @@ export default async function MetricsPage() {
     [t("metric_disputes"), D.length ? `${Math.round((D.filter((d) => d.status === "DISPUTED").length / D.length) * 1000) / 10}%` : "—"],
   ];
   const corridors = new Map<string, { trips: number; requests: number }>();
-  for (const x of T) { const k = `${x.from_country} → ${ref.cityById.get(x.to_city_id)?.name ?? x.to_city_id}`; corridors.set(k, { trips: (corridors.get(k)?.trips ?? 0) + 1, requests: corridors.get(k)?.requests ?? 0 }); }
-  for (const x of R) { const k = `${x.from_country ?? "Any"} → ${ref.cityById.get(x.deliver_city_id)?.name ?? x.deliver_city_id}`; corridors.set(k, { trips: corridors.get(k)?.trips ?? 0, requests: (corridors.get(k)?.requests ?? 0) + 1 }); }
+  for (const x of T) { const k = `${x.from_country} – ${ref.cityById.get(x.to_city_id)?.name ?? x.to_city_id}`; corridors.set(k, { trips: (corridors.get(k)?.trips ?? 0) + 1, requests: corridors.get(k)?.requests ?? 0 }); }
+  for (const x of R) { const k = `${x.from_country ?? "Any"} – ${ref.cityById.get(x.deliver_city_id)?.name ?? x.deliver_city_id}`; corridors.set(k, { trips: corridors.get(k)?.trips ?? 0, requests: (corridors.get(k)?.requests ?? 0) + 1 }); }
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl">{t("metrics")}</h1>
+      <h1 className="text-xl">{t("metrics")}</h1>
       <div className="grid grid-cols-2 gap-3">
         {metrics.map(([label, value]) => (
-          <Card key={label}><p className="text-sm text-muted">{label}</p><p className="text-2xl font-extrabold">{value}</p></Card>
+          <Card key={label}><p className="text-sm text-muted">{label}</p><p className="text-xl font-extrabold">{value}</p></Card>
         ))}
       </div>
       <h2 className="text-lg">{t("perCorridor")}</h2>
       <table className="w-full text-left text-[15px]">
-        <thead><tr><th className="py-2">{t("corridor")}</th><th>✈</th><th>🛍</th></tr></thead>
+        <thead><tr><th className="py-2">{t("corridor")}</th><th>{t("metric_trips")}</th><th>{t("metric_requests")}</th></tr></thead>
         <tbody>
           {[...corridors.entries()].sort((a, b) => b[1].trips + b[1].requests - (a[1].trips + a[1].requests)).map(([k, v]) => (
             <tr key={k} className="border-t border-line"><td className="py-2">{k}</td><td>{v.trips}</td><td>{v.requests}</td></tr>

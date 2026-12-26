@@ -133,3 +133,13 @@ export function tinyPng(size = 8): Buffer {
     chunk("IEND", Buffer.alloc(0)),
   ]);
 }
+
+/** Deletes test accounts (@laao.test only) with their trips and requests, so runs leave nothing behind in the dev project. */
+export async function removeTestUsers(emails: string[]): Promise<void> {
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", process.env.SUPABASE_SERVICE_ROLE_KEY ?? "", { auth: { persistSession: false } });
+  const { data } = await db.from("profile_contacts").select("user_id").in("email", emails.filter((e) => e.endsWith("@laao.test")));
+  const ids = (data ?? []).map((r) => r.user_id as string);
+  if (!ids.length) return;
+  await Promise.all([db.from("trips").delete().in("traveller_id", ids), db.from("requests").delete().in("requester_id", ids)]);
+  for (const id of ids) await db.auth.admin.deleteUser(id);
+}

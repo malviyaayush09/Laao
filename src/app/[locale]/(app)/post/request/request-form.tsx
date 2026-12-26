@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { LandedCostCard } from "@/components/laao/landed-cost-card";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
-import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Checkbox, Field, FormSection, Input, Select, Textarea } from "@/components/ui/field";
 import { Link, useRouter } from "@/i18n/navigation";
 import { addDays, todayIst } from "@/lib/dates";
 import { formatInr, fromMinor } from "@/lib/money";
@@ -97,7 +97,8 @@ export function RequestForm({ countries, currencies, cities, categories, default
   const reasons = (quote?.restricted.reasons ?? []).map((k) => tr(k as never)).join("; ");
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+    <form onSubmit={submit} className="flex flex-col gap-7" noValidate>
+      <FormSection title={t("what")}>
       <Field label={t("link")} htmlFor="url" hint={fetching ? t("fetching") : prefilled ? t("prefilled") : t("linkHint")} optionalLabel={tc("optional")}>
         <Input id="url" type="url" inputMode="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} onBlur={() => void autofill(url)}
           onPaste={(e) => { const text = e.clipboardData.getData("text"); setTimeout(() => void autofill(text), 0); }} />
@@ -119,6 +120,8 @@ export function RequestForm({ countries, currencies, cities, categories, default
           <Input id="quantity" type="number" inputMode="numeric" min={1} max={10} value={v.quantity} onChange={(e) => set("quantity", e.target.value)} />
         </Field>
       </div>
+      </FormSection>
+      <FormSection title={t("money")}>
       <div className="grid grid-cols-[1fr_7rem] gap-3">
         <Field label={t("price")} htmlFor="price" hint={quote ? t("priceInr", { amount: formatInr(quote.priceInrPaise) }) : undefined} error={errors.price ? tc("required") : undefined}>
           <Input id="price" type="number" inputMode="decimal" min={0} step="0.01" required value={v.price} onChange={(e) => set("price", e.target.value)} />
@@ -138,7 +141,8 @@ export function RequestForm({ countries, currencies, cities, categories, default
         <Input id="reward" type="number" inputMode="numeric" min={100} step={50} required value={v.reward} onChange={(e) => set("reward", e.target.value)} />
       </Field>
       {quote?.rewardFlag === "low" ? <Alert>{t("rewardLow")}</Alert> : quote?.rewardFlag === "high" ? <Alert>{t("rewardHigh")}</Alert> : null}
-
+      </FormSection>
+      <FormSection title={t("where")}>
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("fromCountry")} htmlFor="fromCountry">
           <Select id="fromCountry" value={v.fromCountry} onChange={(e) => {
@@ -152,7 +156,7 @@ export function RequestForm({ countries, currencies, cities, categories, default
         </Field>
         <Field label={t("deliverTo")} htmlFor="deliverTo">
           <Select id="deliverTo" required value={v.deliverCityId} onChange={(e) => set("deliverCityId", e.target.value)}>
-            <option value="" disabled>—</option>
+            <option value="" disabled />
             {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
         </Field>
@@ -169,6 +173,7 @@ export function RequestForm({ countries, currencies, cities, categories, default
       <Field label={t("notes")} htmlFor="notes" optionalLabel={tc("optional")}>
         <Textarea id="notes" maxLength={500} value={v.notes} onChange={(e) => set("notes", e.target.value)} />
       </Field>
+      </FormSection>
 
       {prohibited ? (
         <Alert>{t("prohibited", { reason: reasons })} <Link href="/legal/prohibited-items" className="underline">↗</Link></Alert>

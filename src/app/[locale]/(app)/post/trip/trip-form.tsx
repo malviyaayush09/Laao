@@ -1,9 +1,10 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
+import { ChevronRightIcon } from "@/components/laao/icons";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
-import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Checkbox, Field, FormSection, Input, Select, Textarea } from "@/components/ui/field";
 import { useRouter } from "@/i18n/navigation";
 import { addDays, todayIst } from "@/lib/dates";
 import { formatInr } from "@/lib/money";
@@ -65,76 +66,80 @@ export function TripForm({ countries, cities, categories, defaultCity }: Props) 
   const today = todayIst();
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
-      <section aria-live="polite" className="rounded-[var(--radius-card)] border-2 border-accent bg-accent-soft p-4" data-testid="earnings-preview">
+    <form onSubmit={submit} className="flex flex-col gap-7" noValidate>
+      <section aria-live="polite" className="bleed inline-only bg-sea px-4 py-5 lg:px-6" data-testid="earnings-preview">
         {preview ? (
           <>
-            <p className="text-2xl font-extrabold">{t("earningsPreview", { count: preview.count })}</p>
-            {preview.count > 0 ? <p className="text-lg">{t("earningsUpTo", { amount: formatInr(preview.totalRewardPaise) })}</p> : null}
+            {preview.count > 0 ? <p className="text-2xl font-extrabold tabular-nums tracking-tight">{formatInr(preview.totalRewardPaise)}</p> : null}
+            <p className={preview.count > 0 ? "mt-1" : "text-lg font-extrabold leading-tight"}>{t("earningsPreview", { count: preview.count })}</p>
           </>
         ) : (
-          <p className="text-lg font-extrabold">{t("earningsHint")}</p>
+          <p className="text-lg font-extrabold leading-tight">{t("earningsHint")}</p>
         )}
       </section>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={t("fromCountry")} htmlFor="fromCountry" error={err("fromCountry")}>
-          <Select id="fromCountry" required value={fromCountry} onChange={(e) => setFromCountry(e.target.value)}>
-            <option value="" disabled>—</option>
-            {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
-          </Select>
-        </Field>
+      <FormSection title={t("route")}>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t("fromCountry")} htmlFor="fromCountry" error={err("fromCountry")}>
+            <Select id="fromCountry" required value={fromCountry} onChange={(e) => setFromCountry(e.target.value)}>
+              <option value="" disabled />
+              {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+            </Select>
+          </Field>
+          <Field label={t("toCity")} htmlFor="toCityId" error={err("toCityId")}>
+            <Select id="toCityId" required value={toCityId} onChange={(e) => setToCityId(e.target.value)}>
+              <option value="" disabled />
+              {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </Select>
+          </Field>
+        </div>
         <Field label={t("fromCity")} htmlFor="fromCity" error={err("fromCity")}>
           <Input id="fromCity" name="fromCity" required minLength={2} maxLength={80} placeholder="San Francisco (SFO)" />
-        </Field>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={t("toCity")} htmlFor="toCityId" error={err("toCityId")}>
-          <Select id="toCityId" required value={toCityId} onChange={(e) => setToCityId(e.target.value)}>
-            <option value="" disabled>—</option>
-            {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </Select>
         </Field>
         <Field label={t("arrivalDate")} htmlFor="arrivalDate" error={err("arrivalDate")}>
           <Input id="arrivalDate" type="date" required min={today} max={addDays(today, 365)} value={arrivalDate} onChange={(e) => setArrivalDate(e.target.value)} />
         </Field>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={t("spareWeight")} htmlFor="spareWeightKg" error={err("spareWeightKg")}>
-          <Input id="spareWeightKg" name="spareWeightKg" type="number" inputMode="decimal" min={0.5} max={50} step={0.5} defaultValue={3} required />
-        </Field>
-        <Field label={t("maxValue")} htmlFor="maxItemValueRupees" error={err("maxItemValueRupees")}>
-          <Input id="maxItemValueRupees" name="maxItemValueRupees" type="number" inputMode="numeric" min={500} step={500} defaultValue={50000} required />
-        </Field>
-      </div>
+      </FormSection>
 
-      <fieldset className="flex flex-col gap-1">
-        <legend className="text-sm font-extrabold">{t("passengerClass")}</legend>
-        {(["resident_or_indian_origin", "foreign_tourist"] as const).map((c) => (
-          <label key={c} className="flex min-h-11 items-center gap-3">
-            <input type="radio" name="passengerClass" value={c} defaultChecked={c === "resident_or_indian_origin"} className="size-5 accent-[var(--accent)]" />
-            {t(`class_${c}`)}
-          </label>
-        ))}
-        <p className="text-xs text-muted">{tc("notLegalAdvice")}</p>
-      </fieldset>
+      <FormSection title={t("carry")}>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t("spareWeight")} htmlFor="spareWeightKg" error={err("spareWeightKg")}>
+            <Input id="spareWeightKg" name="spareWeightKg" type="number" inputMode="decimal" min={0.5} max={50} step={0.5} defaultValue={3} required />
+          </Field>
+          <Field label={t("maxValue")} htmlFor="maxItemValueRupees" error={err("maxItemValueRupees")}>
+            <Input id="maxItemValueRupees" name="maxItemValueRupees" type="number" inputMode="numeric" min={500} step={500} defaultValue={50000} required />
+          </Field>
+        </div>
+        <div role="radiogroup" aria-labelledby="pc-l" className="flex flex-col">
+          <p id="pc-l" className="text-sm font-semibold">{t("passengerClass")}</p>
+          {(["resident_or_indian_origin", "foreign_tourist"] as const).map((c) => (
+            <label key={c} className="flex min-h-11 items-center gap-3 text-sm">
+              <input type="radio" name="passengerClass" value={c} defaultChecked={c === "resident_or_indian_origin"} className="size-5 accent-[var(--fg)]" />
+              {t(`class_${c}`)}
+            </label>
+          ))}
+          <p className="text-xs text-muted">{tc("notLegalAdvice")}</p>
+        </div>
+      </FormSection>
 
-      <fieldset className="flex flex-col">
-        <legend className="text-sm font-extrabold">{t("handover")}</legend>
-        {(["airport", "meetup", "courier"] as const).map((h) => (
-          <Checkbox key={h} name="handover" value={h} defaultChecked={h === "meetup"} label={t(`handover_${h}`)} />
-        ))}
-      </fieldset>
+      <FormSection title={t("meet")}>
+        <div className="flex flex-col">
+          {(["airport", "meetup", "courier"] as const).map((h) => (
+            <Checkbox key={h} name="handover" value={h} defaultChecked={h === "meetup"} label={t(`handover_${h}`)} />
+          ))}
+        </div>
+      </FormSection>
 
-      <details className="rounded-xl border-2 border-line p-3">
-        <summary className="min-h-11 cursor-pointer content-center font-extrabold">{t("categories")} · {t("flightNumber")} · {t("note")}</summary>
+      <details className="group border-t border-line pt-3">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-lg font-extrabold tracking-tight">{t("more")}<ChevronRightIcon className="transition-transform group-open:rotate-90" /></summary>
         <div className="mt-3 flex flex-col gap-4">
-          <fieldset>
-            <legend className="text-sm text-muted">{t("categoriesHint")}</legend>
-            <div className="grid grid-cols-2">
+          <div role="group" aria-labelledby="cat-l">
+            <p id="cat-l" className="text-sm font-semibold">{t("categories")}</p>
+            <p className="text-xs text-muted">{t("categoriesHint")}</p>
+            <div className="mt-1 grid grid-cols-2">
               {categories.map((c) => <Checkbox key={c.slug} name="categories" value={c.slug} label={c.name} />)}
             </div>
-          </fieldset>
+          </div>
           <Field label={t("departureDate")} htmlFor="departureDate" optionalLabel={tc("optional")}>
             <Input id="departureDate" name="departureDate" type="date" min={today} max={arrivalDate || undefined} />
           </Field>

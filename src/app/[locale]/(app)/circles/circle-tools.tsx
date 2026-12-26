@@ -16,9 +16,9 @@ export function CircleTools({ circleId, inviteUrl }: { circleId: string; inviteU
       <label className="text-sm font-extrabold" htmlFor={`inv-${circleId}`}>{t("inviteLink")}</label>
       <div className="flex gap-2">
         <Input id={`inv-${circleId}`} readOnly value={inviteUrl} className="text-sm" />
-        <Button variant="secondary" size="sm" onClick={() => { void navigator.clipboard.writeText(inviteUrl); setCopied(true); }}>{copied ? t("copied") : t("copy")}</Button>
+        <Button variant="secondary" onClick={() => { void navigator.clipboard.writeText(inviteUrl); setCopied(true); }}>{copied ? t("copied") : t("copy")}</Button>
       </div>
-      <Button variant="ghost" size="sm" className="self-start" disabled={pending} onClick={() => start(async () => { await leaveCircle({ circleId }); router.refresh(); })}>{t("leave")}</Button>
+      <Button variant="ghost" className="self-start" disabled={pending} onClick={() => start(async () => { await leaveCircle({ circleId }); router.refresh(); })}>{t("leave")}</Button>
     </div>
   );
 }
@@ -28,7 +28,7 @@ export function CreateCircleForm() {
   const [pending, start] = useTransition();
   const router = useRouter();
   return (
-    <form className="flex flex-col gap-3 rounded-[var(--radius-card)] border-2 border-dashed border-line p-4" onSubmit={(e) => {
+    <form className="flex flex-col gap-3 border-t border-line pt-6" onSubmit={(e) => {
       e.preventDefault();
       const f = new FormData(e.currentTarget);
       start(async () => { await createCircle({ name: String(f.get("name")), description: String(f.get("description") ?? "") }); router.refresh(); });

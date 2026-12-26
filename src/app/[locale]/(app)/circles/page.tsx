@@ -17,7 +17,7 @@ export default async function CirclesPage({ params }: { params: Promise<{ locale
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl">{t("title")}</h1>
+      <h1 className="text-xl">{t("title")}</h1>
       <p className="text-muted">{t("intro")}</p>
       <h2 className="text-lg">{t("yours")}</h2>
       {(circles ?? []).length === 0 ? <EmptyState>{t("none")}</EmptyState> : null}

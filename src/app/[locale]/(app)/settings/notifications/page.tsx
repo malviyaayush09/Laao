@@ -19,7 +19,7 @@ export default async function NotificationPrefsPage({ params }: { params: Promis
   }));
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl">{t("prefsTitle")}</h1>
+      <h1 className="text-xl">{t("prefsTitle")}</h1>
       <PushToggle vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
       <PrefsTable grid={grid} />
     </div>

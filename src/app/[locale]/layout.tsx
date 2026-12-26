@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { routing } from "@/i18n/routing";
-import { devanagari, overpass } from "../fonts";
+import { devanagari, overpass, overpassExt } from "../fonts";
 import "../globals.css";
 
 const CLIENT_NAMESPACES = [
@@ -53,7 +53,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     <html
       lang={locale}
       data-theme={theme === "light" || theme === "dark" ? theme : undefined}
-      className={`${overpass.variable} ${devanagari.variable}`}
+      className={`${overpass.variable} ${overpassExt.variable} ${devanagari.variable}`}
     >
       <body className="min-h-dvh antialiased">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">

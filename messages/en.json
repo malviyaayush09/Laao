@@ -5,7 +5,7 @@
   },
   "common": {
     "appName": "Laao",
-    "sample": "SAMPLE",
+    "sample": "Sample",
     "save": "Save",
     "saving": "Saving…",
     "cancel": "Cancel",
@@ -46,16 +46,33 @@
     "primary": "Main"
   },
   "landing": {
-    "headline": "Flying home? Bring something. Earn for it.",
-    "sub": "Laao matches travellers flying into India with people who want something bought abroad — with a handover code, plain prices and trusted circles.",
-    "ctaStart": "Get started",
-    "how1Title": "Post a trip or a request",
-    "how1": "Travellers share spare kilos. Shoppers say what they want and what they will pay.",
-    "how2Title": "Match on route and dates",
-    "how2": "We match same route, same city, before your deadline — and say why.",
-    "how3Title": "Hand over with a code",
-    "how3": "Pay on handover in beta. The shopper's 6-digit code closes the deal.",
-    "legal": "Terms · Privacy · Safety"
+    "headline": "Someone is already flying home with space in their bag.",
+    "sub": "Post what you want from abroad. A traveller on your route brings it to India, and you pay when it’s in your hands.",
+    "ctaRequest": "Post what you want",
+    "ctaTrip": "I’m flying to India",
+    "exampleTitle": "What a pair of AirPods costs",
+    "exampleNote": "Example, at ₹85.50 to the dollar.",
+    "exampleItem": "AirPods Pro 3 in the US, $249",
+    "exampleReward": "Reward to the traveller",
+    "exampleFee": "Laao fee during beta",
+    "exampleTotal": "You pay",
+    "exampleIndia": "Price in India",
+    "exampleSave": "You keep {amount}",
+    "howTitle": "How a deal goes",
+    "how1Title": "You agree on a reward",
+    "how1": "Either side makes an offer. You can go back and forth three times. Phone numbers stay hidden until you both say yes.",
+    "how2Title": "They buy it and send the receipt",
+    "how2": "The receipt photo goes into your deal, so you know it’s real before they fly.",
+    "how3Title": "They land, you meet",
+    "how3": "At the airport, in the city, or by courier. You check the item first.",
+    "how4Title": "Your code closes the deal",
+    "how4": "You show a 6-digit code and pay. No code, no handover.",
+    "travellersTitle": "Flying to India soon?",
+    "travellers": "See what people on your route will pay before you post. You choose what you carry and how much it’s worth, and Laao tells you when you’re close to your customs allowance.",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "safety": "Handover safety",
+    "mapAlt": "Map centred on India with routes from the USA, Canada, the UK, the UAE, Singapore and Australia"
   },
   "auth": {
     "title": "Sign in to Laao",
@@ -90,20 +107,25 @@
     "consentAccount": "I agree to the Terms and Privacy Policy (DRAFT) and to Laao processing my data to run my account.",
     "consentEmail": "Email me about matches and deals",
     "consentWhatsapp": "Message me on WhatsApp (when available)",
-    "finish": "Start using Laao"
+    "finish": "Start using Laao",
+    "readPolicy": "Read the privacy policy"
   },
   "home": {
     "greeting": "Namaste, {name}",
     "yourDeals": "Your deals",
-    "noDeals": "No deals yet. Post a trip or a request to get matched.",
+    "noDeals": "You have no deals yet. Post a trip or a request and we’ll find who fits.",
     "bestMatches": "Best matches for you",
-    "noMatches": "No matches yet. Post a trip or request — we match on every new post.",
+    "noMatches": "No matches yet. We check every new post and tell you here.",
     "corridors": "Live corridors",
     "corridorsAlt": "Map of routes into Indian cities with open trips and requests",
     "trips": "{count, plural, one {# trip} other {# trips}}",
     "requests": "{count, plural, one {# request} other {# requests}}",
     "postTrip": "Post a trip",
-    "postRequest": "Post a request"
+    "postRequest": "Post a request",
+    "newPost": "What’s next?",
+    "matchesFor": "Best matches for you",
+    "map": "Who’s flying where",
+    "mapHint": "Open trips and requests by country"
   },
   "explore": {
     "title": "Explore",
@@ -126,14 +148,15 @@
     "removeSearch": "Remove",
     "empty": "Nothing here yet. Try a wider date range, or post a {kind} so others can find you.",
     "any": "Any",
-    "results": "{count, plural, =0 {No results} one {# result} other {# results}}"
+    "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
+    "filters": "Filters"
   },
   "post": {
-    "title": "What do you want to post?",
+    "title": "What are you posting?",
     "tripCta": "I'm flying to India",
-    "tripSub": "Share spare kilos and earn rewards",
+    "tripSub": "You have spare kilos and want to earn from them",
     "requestCta": "I want something from abroad",
-    "requestSub": "Get it brought home, often cheaper"
+    "requestSub": "You want something bought abroad and brought to you"
   },
   "trip": {
     "formTitle": "Post a trip",
@@ -179,7 +202,14 @@
     "status_open": "Open",
     "status_full": "Full",
     "status_closed": "Closed",
-    "status_cancelled": "Cancelled"
+    "status_cancelled": "Cancelled",
+    "route": "Your flight",
+    "carry": "What you can carry",
+    "meet": "Handover",
+    "more": "More details",
+    "facts": "Trip details",
+    "factSpare": "Spare weight",
+    "factMax": "Items worth up to"
   },
   "request": {
     "formTitle": "Post a request",
@@ -230,7 +260,17 @@
     "status_matched": "Matched",
     "status_fulfilled": "Fulfilled",
     "status_closed": "Closed",
-    "status_cancelled": "Cancelled"
+    "status_cancelled": "Cancelled",
+    "what": "The item",
+    "money": "Price and reward",
+    "where": "Where and when",
+    "facts": "Request details",
+    "fromAny": "From any country",
+    "perItem": "{kg} kg",
+    "qty": "Quantity {count}",
+    "landedTitleOther": "What it costs the shopper",
+    "theySave": "They save {amount} ({pct}%)",
+    "factNeeded": "Needed by"
   },
   "reasons": {
     "same_route": "Same route",
@@ -275,14 +315,14 @@
     "status_DISPUTED": "In dispute",
     "status_REFUNDED": "Refunded",
     "payOnHandover": "Pay on handover",
-    "payOnHandoverHint": "Beta: pay the traveller the item price and reward when you receive the item, after you share your handover code. Laao never holds your money.",
+    "payOnHandoverHint": "Pay them directly when the item is in your hands, then share your code. Laao never holds your money.",
     "timeline": "Progress",
     "offers": "Offers",
     "offerBy": "{who} offered {amount}",
     "you": "You",
     "them": "They",
     "yourTurn": "Your turn to reply",
-    "theirTurn": "Waiting for their reply · expires {when}",
+    "theirTurn": "Waiting for their reply, expires {when}",
     "accept": "Accept {amount}",
     "decline": "Decline",
     "counter": "Counter",
@@ -334,7 +374,13 @@
     "itemValue": "Item value",
     "traveller": "Traveller",
     "requester": "Shopper",
-    "dispute": "Report a problem"
+    "dispute": "Report a problem",
+    "history": "Deal history",
+    "nextTitle": "What happens next",
+    "youPay": "You pay {amount} at handover",
+    "youGet": "You receive {amount} at handover",
+    "and": "item and reward",
+    "payOnHandoverHintTraveller": "The shopper pays you directly when you hand it over. Laao never holds the money."
   },
   "timeline": {
     "OFFERED": "Offer made",
@@ -592,5 +638,29 @@
     "install": "Install Laao",
     "installHint": "Add Laao to your home screen for quick access.",
     "dismiss": "Not now"
+  },
+  "row": {
+    "fromTo": "{from} to {to}",
+    "by": "by {date}",
+    "trust": "Trust {score}",
+    "upTo": "up to {amount}",
+    "reward": "reward",
+    "item": "Item {amount}",
+    "spareKg": "{kg} kg"
+  },
+  "next": {
+    "offerYourTurn": "Reply to {name}’s offer of {amount}",
+    "offerWaiting": "Waiting for {name} to reply",
+    "acceptedTraveller": "Buy it and upload the receipt by {date}",
+    "acceptedRequester": "{name} will buy it by {date}",
+    "purchasedTraveller": "Tell {name} when you take off",
+    "purchasedRequester": "Bought. {name} flies next",
+    "transitTraveller": "Tell {name} when you land",
+    "transitRequester": "On the way with {name}",
+    "landedTraveller": "Meet {name} and enter their handover code",
+    "landedRequester": "Meet {name}, check the item, then show your code",
+    "rate": "Rate {name} to finish",
+    "rateWaiting": "Waiting for {name}’s rating",
+    "closed": "Nothing left to do"
   }
 }

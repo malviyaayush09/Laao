@@ -10,3 +10,4 @@ test-results/
 coverage/
 tsconfig.tsbuildinfo
 tests/perf/reports/
+.next-preview/

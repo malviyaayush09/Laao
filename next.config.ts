@@ -12,6 +12,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Lets a second build run beside a server that is already using .next
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
+  // Side builds skip the duplicate type check (run `pnpm typecheck` for it); the real build always checks.
+  typescript: { ignoreBuildErrors: Boolean(process.env.NEXT_DIST_DIR) },
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

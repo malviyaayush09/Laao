@@ -10,7 +10,7 @@ export default async function PostRequestPage({ params }: { params: Promise<{ lo
   const currencies = [...new Set(ref.originCountries.map((c) => c.currency))].sort();
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl">{t("formTitle")}</h1>
+      <h1 className="text-xl">{t("formTitle")}</h1>
       <RequestForm
         countries={ref.originCountries.map((c) => ({ code: c.code, name: c.name, currency: c.currency }))}
         currencies={currencies}

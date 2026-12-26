@@ -2,17 +2,19 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
+/** Primary is magenta and appears once per screen. Everything else is ink. */
 export const buttonVariants = cva(
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-extrabold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-[background-color,filter] duration-150 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted",
   {
     variants: {
       variant: {
-        primary: "bg-accent text-accent-fg hover:brightness-95",
-        secondary: "border-2 border-fg/80 bg-surface text-fg hover:bg-surface-2",
-        ghost: "text-fg hover:bg-surface-2",
-        danger: "border-2 border-warn bg-surface text-warn hover:bg-warn-soft",
+        primary: "bg-accent text-accent-fg hover:brightness-90",
+        ink: "bg-fg text-bg hover:brightness-125",
+        secondary: "bg-surface-2 text-fg hover:bg-line",
+        ghost: "px-0 text-fg underline decoration-control underline-offset-4 hover:decoration-fg",
+        danger: "px-0 text-warn underline decoration-warn/50 underline-offset-4 hover:decoration-warn",
       },
-      size: { md: "", lg: "min-h-12 px-5 text-base", sm: "min-h-11 px-3 text-sm", full: "w-full min-h-12 text-base" },
+      size: { md: "", sm: "", full: "min-h-13 w-full text-base" },
     },
     defaultVariants: { variant: "primary", size: "md" },
   },

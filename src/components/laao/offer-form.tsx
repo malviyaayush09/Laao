@@ -18,10 +18,10 @@ export function OfferForm({ tripId, requestId, defaultRupees, cta, warning }: { 
   const [pending, start] = useTransition();
   const id = `${tripId.slice(0, 6)}-${requestId.slice(0, 6)}`;
 
-  if (!open) return <Button size="sm" onClick={() => setOpen(true)}>{cta}</Button>;
+  if (!open) return <Button variant="ink" className="self-start" onClick={() => setOpen(true)}>{cta}</Button>;
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl bg-surface-2 p-3"
+      className="flex flex-col gap-3 rounded-xl bg-surface p-4 ring-1 ring-line"
       onSubmit={(e) => {
         e.preventDefault();
         setError(null);

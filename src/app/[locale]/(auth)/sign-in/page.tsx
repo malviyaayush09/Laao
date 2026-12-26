@@ -17,7 +17,7 @@ export default async function SignInPage({ params }: { params: Promise<{ locale:
   const t = await getTranslations("auth");
   return (
     <>
-      <h1 className="text-3xl">{t("title")}</h1>
+      <h1 className="text-2xl">{t("title")}</h1>
       <p className="mt-2 text-muted">{t("subtitle")}</p>
       <SignInForm phoneEnabled={process.env.NEXT_PUBLIC_AUTH_PHONE_ENABLED === "true"} />
     </>

@@ -1,65 +1,69 @@
 @import "tailwindcss";
 
-/* Laao tokens — route-map identity. Light = paper, dark = night. */
+/*
+ * Laao: a route map you can act on.
+ *  sea + land   the map; the only large colour in the interface
+ *  magenta      the route, and the one main action on a screen. Nothing else.
+ *  ink          everything you read
+ *  contour      warnings
+ */
 :root {
-  --paper: #fbfbf2;
-  --sea: #bfe3ee;
-  --ink: #13242e;
-  --magenta: #d6127e;
-  --contour: #a8551b;
-  --night: #0d1c24;
-
-  --bg: var(--paper);
-  --fg: var(--ink);
+  --bg: #fbfbf2;
+  --fg: #13242e;
   --surface: #ffffff;
-  --surface-2: #f1f1e4;
-  --muted: #4a5b64;
-  --line: #d9dccb;
-  --accent: var(--magenta);
+  --surface-2: #eef1e8;
+  --muted: #4b5d67;
+  --line: #dde2d6;
+  --control: #7d8c94;
+  --accent: #d6127e;
   --accent-fg: #ffffff;
-  --accent-soft: #fbe3ef;
-  --warn: var(--contour);
-  --warn-soft: #f6e6d8;
+  --accent-soft: #fbe6f0;
+  --warn: #a8551b;
+  --warn-soft: #fbf0e4;
   --ok: #1d6b45;
-  --ok-soft: #dcefe3;
-  --water: var(--sea);
+  --ok-soft: #dff0e4;
+  --sea: #bfe3ee;
+  --land: #fbfbf2;
   color-scheme: light;
 }
-
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: var(--night);
+    --bg: #0d1c24;
     --fg: #eef2ec;
-    --surface: #132833;
-    --surface-2: #183240;
+    --surface: #142a35;
+    --surface-2: #1a3441;
     --muted: #a9bac2;
-    --line: #2a4554;
-    --accent: #ff4fa8;
+    --line: #243f4d;
+    --control: #6f8793;
+    --accent: #ff5fb0;
     --accent-fg: #1a0610;
-    --accent-soft: #3a1529;
-    --warn: #e29a5f;
-    --warn-soft: #3a2616;
-    --ok: #6fd3a0;
-    --ok-soft: #133526;
-    --water: #16404f;
+    --accent-soft: #3a1a2c;
+    --warn: #e9a36a;
+    --warn-soft: #38271a;
+    --ok: #7bd6a8;
+    --ok-soft: #153627;
+    --sea: #174353;
+    --land: #0d1c24;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: var(--night);
+  --bg: #0d1c24;
   --fg: #eef2ec;
-  --surface: #132833;
-  --surface-2: #183240;
+  --surface: #142a35;
+  --surface-2: #1a3441;
   --muted: #a9bac2;
-  --line: #2a4554;
-  --accent: #ff4fa8;
+  --line: #243f4d;
+  --control: #6f8793;
+  --accent: #ff5fb0;
   --accent-fg: #1a0610;
-  --accent-soft: #3a1529;
-  --warn: #e29a5f;
-  --warn-soft: #3a2616;
-  --ok: #6fd3a0;
-  --ok-soft: #133526;
-  --water: #16404f;
+  --accent-soft: #3a1a2c;
+  --warn: #e9a36a;
+  --warn-soft: #38271a;
+  --ok: #7bd6a8;
+  --ok-soft: #153627;
+  --sea: #174353;
+  --land: #0d1c24;
   color-scheme: dark;
 }
 
@@ -70,6 +74,7 @@
   --color-surface-2: var(--surface-2);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-control: var(--control);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
@@ -77,62 +82,98 @@
   --color-warn-soft: var(--warn-soft);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
-  --color-water: var(--water);
-  --color-ink: var(--ink);
-  --color-paper: var(--paper);
-  --font-sans: var(--font-overpass), var(--font-deva), ui-sans-serif, system-ui, sans-serif;
-  --radius-card: 14px;
+  --color-sea: var(--sea);
+  --color-land: var(--land);
+  --font-sans: var(--font-overpass), var(--font-overpass-ext), var(--font-deva), ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale: 13, 15, 17, 21, 27, 36, 52 */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.3125rem;
+  --text-lg--line-height: 1.25;
+  --text-xl: 1.6875rem;
+  --text-xl--line-height: 1.15;
+  --text-2xl: 2.25rem;
+  --text-2xl--line-height: 1.08;
+  --text-3xl: 3.25rem;
+  --text-3xl--line-height: 1;
 }
 
-html {
-  -webkit-text-size-adjust: 100%;
-}
-body {
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--font-sans);
-  font-weight: 400;
-  line-height: 1.45;
-}
-h1, h2, h3 {
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
-}
-/* 16 px inputs: no iOS zoom. */
-input, select, textarea {
-  font-size: 16px;
-}
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  h1, h2, h3 { font-weight: 800; letter-spacing: -0.012em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  input, select, textarea { font-size: 1rem; } /* no iOS zoom */
+  a:focus-visible, button:focus-visible, summary:focus-visible, label:has(:focus-visible) {
+    outline: 3px solid var(--fg);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
 }
 
-/* Signature motif: dashed magenta route line. */
-.route-line {
-  background-image: linear-gradient(to right, var(--accent) 55%, transparent 0);
-  background-size: 10px 2px;
-  background-repeat: repeat-x;
-  background-position: center;
-  height: 2px;
+/* ---- Map ---- */
+.land {
+  position: absolute;
+  inset: 0;
+  background: var(--land);
+  -webkit-mask: var(--map) center / 100% 100% no-repeat;
+  mask: var(--map) center / 100% 100% no-repeat;
 }
-@keyframes dash-flow {
-  to { stroke-dashoffset: -24; }
+/* A window onto the world sheet; --l* applies from 1024 px. */
+.world { --x: var(--mx); --y: var(--my); --w: var(--mw); --h: var(--mh); aspect-ratio: var(--w) / var(--h); }
+@media (min-width: 1024px) { .world { --x: var(--lx); --y: var(--ly); --w: var(--lw); --h: var(--lh); } }
+.world-sheet {
+  width: calc(100% * var(--ww) / var(--w));
+  height: calc(100% * var(--wh) / var(--h));
+  left: calc(-100% * var(--x) / var(--w));
+  top: calc(-100% * var(--y) / var(--h));
 }
-.route-anim {
-  stroke-dasharray: 6 6;
-  /* Finite: an endless stroke-dashoffset animation repaints every frame and costs battery and main-thread time. */
-  animation: dash-flow 1.6s linear 3;
-}
+.route { stroke: var(--accent); fill: none; stroke-linecap: round; }
+.route-todo { stroke-dasharray: 7 7; }
+
+/* The one page-load moment: on the landing map each route draws in from its origin to India, once. */
+.route-reveal { stroke-dasharray: 1; stroke-dashoffset: 1; animation: route-in 1.3s cubic-bezier(0.3, 0, 0.2, 1) 0.2s forwards; }
+@keyframes route-in { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .route-anim { animation: none; }
+  .route-reveal { animation: none; stroke-dashoffset: 0; }
   * { scroll-behavior: auto !important; }
 }
 
-.skeleton {
-  background: linear-gradient(90deg, var(--surface-2), var(--surface), var(--surface-2));
-  background-size: 200% 100%;
-  animation: shimmer 1.2s ease-in-out infinite;
-  border-radius: 8px;
+/* ---- Layout ---- */
+#main > * { max-width: 42rem; }
+#main > [data-wide] { max-width: none; }
+.bleed { margin: -1rem -1rem 0; }
+.bleed.inline-only { margin-top: 0; }
+@media (min-width: 1024px) {
+  .bleed { margin: 0; border-radius: 12px; overflow: hidden; }
 }
-@keyframes shimmer { to { background-position: -200% 0; } }
+
+/* Native select with a visible chevron */
+.select {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--fg) 50%), linear-gradient(135deg, var(--fg) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 52%, calc(100% - 14px) 52%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+/* Full-height screens (chat) hide the tab bar and page padding. */
+body:has([data-fullscreen]) .tabbar { display: none; }
+body:has([data-fullscreen]) #main { padding-bottom: 0; }
+
+.skeleton { background: var(--surface-2); border-radius: 6px; animation: pulse 1.4s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 1; } to { opacity: 0.5; } }

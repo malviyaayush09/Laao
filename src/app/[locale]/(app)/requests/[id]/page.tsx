@@ -4,17 +4,20 @@ import { notFound } from "next/navigation";
 import { EmptyState, MatchReasons, SampleBadge, TripCard } from "@/components/laao/cards";
 import { LandedCostCard } from "@/components/laao/landed-cost-card";
 import { OfferForm } from "@/components/laao/offer-form";
-import { RouteLine } from "@/components/laao/route-line";
+import { Facts } from "@/components/laao/facts";
+import { LinkIcon } from "@/components/laao/icons";
+import { RouteStrip } from "@/components/laao/route-strip";
 import { Alert, Badge, Card } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { formatDay } from "@/lib/dates";
 import { formatForeign, formatInr } from "@/lib/money";
+import { cityName } from "@/lib/route-map";
 import { requireViewer } from "@/server/auth";
 import { userClient } from "@/server/db/clients";
 import { landedCost } from "@/server/pricing/landedCost";
 import { loadDuty, loadFees, residentAllowancePaise } from "@/server/pricingData";
 import { myMatches, profilesById, tripCard } from "@/server/queries";
-import { getReference } from "@/server/reference";
+import { getReference, metroOf } from "@/server/reference";
 import { CancelPostButton } from "../../trips/[id]/cancel-button";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -33,7 +36,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const db = await userClient();
   const { data: req } = await db.from("requests").select("*").eq("id", id).maybeSingle();
   if (!req) notFound();
-  const [t, tc, tcat, tr, ttrip, ref] = await Promise.all([getTranslations("request"), getTranslations("common"), getTranslations("categories"), getTranslations("restricted"), getTranslations("trip"), getReference()]);
+  const [t, trow, tc, tcat, tr, ttrip, ref] = await Promise.all([getTranslations("request"), getTranslations("row"), getTranslations("common"), getTranslations("categories"), getTranslations("restricted"), getTranslations("trip"), getReference()]);
   const mine = req.requester_id === viewer.id;
   const [people, fees, duty, allowance] = await Promise.all([profilesById([req.requester_id]), loadFees(), loadDuty(req.category_slug), residentAllowancePaise()]);
   const owner = req.requester_id ? people.get(req.requester_id) : undefined;
@@ -48,52 +51,59 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const myTripMatches = !mine ? matches.filter((m) => m.trip.traveller_id === viewer.id && (!sp.trip || m.trip.id === sp.trip)) : [];
 
   return (
-    <div className="flex flex-col gap-6">
-      {sp.posted ? <Alert tone="ok">{t("posted")}</Alert> : null}
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={req.status === "open" ? "ok" : "neutral"}>{t(`status_${req.status}`)}</Badge>
-          <Badge>{tcat(req.category_slug as never)}</Badge>
-          <SampleBadge show={req.is_sample} label={tc("sample")} />
-        </div>
-        <h1 className="text-2xl">{req.title}</h1>
-        <RouteLine from={from} to={city} />
-      </header>
-      <Card className="grid grid-cols-2 gap-3 text-[15px]">
-        <p><strong className="text-xl text-accent">{formatInr(req.reward_paise)}</strong><br /><span className="text-sm text-muted">{t("rewardLine")}</span></p>
-        <p><strong>{formatForeign(req.price_minor, req.price_currency)}</strong><br /><span className="text-sm text-muted">≈ {formatInr(req.price_inr_paise)}</span></p>
-        <p>{req.needed_by ? t("detailNeeded", { date: formatDay(req.needed_by) }) : t("noDeadline")}</p>
-        <p>{tc("kg", { value: Number(req.est_weight_kg) * req.quantity })} · ×{req.quantity}</p>
-        {req.notes ? <p className="col-span-2 text-muted">{req.notes}</p> : null}
-        {req.product_url ? <p className="col-span-2 truncate"><a href={req.product_url} target="_blank" rel="noreferrer nofollow" className="underline">{new URL(req.product_url).hostname}</a></p> : null}
-        <p className="col-span-2">
-          <Link className="font-extrabold underline" href={`/u/${req.requester_id}`}>{owner?.display_name || "—"}</Link> · {owner?.trust_score ?? 10}/100
-        </p>
-      </Card>
-      {req.restricted_level === "restricted" && req.restricted_reason ? (
-        <Alert>{t("restricted", { reason: req.restricted_reason.split(",").map((k) => tr(k as never)).join("; ") })}</Alert>
-      ) : null}
-      <LandedCostCard cost={cost} />
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-5">
+        {req.from_country ? <RouteStrip fromCountry={req.from_country} fromCity={from} metroId={metroOf(req.deliver_city_id, ref.cityById)} toName={city} /> : null}
+        {sp.posted ? <Alert tone="ok">{t("posted")}</Alert> : null}
+        <header>
+          <h1 className="text-xl">{req.title}</h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+            <Link className="-my-2.5 inline-flex min-h-11 items-center font-semibold underline decoration-control underline-offset-4" href={`/u/${req.requester_id}`}>{owner?.display_name || "—"}</Link>
+            <span className="text-muted">{trow("trust", { score: owner?.trust_score ?? 10 })}</span>
+            <Badge tone={req.status === "open" ? "ok" : "neutral"}>{t(`status_${req.status}`)}</Badge>
+            <SampleBadge show={req.is_sample} label={tc("sample")} />
+          </p>
+        </header>
+        <Facts items={[
+          [t("rewardLine"), <span key="r" className="text-lg font-extrabold">{formatInr(req.reward_paise)}</span>],
+          [t("price"), formatForeign(req.price_minor, req.price_currency)],
+          req.from_country ? null : [t("fromCountry"), from],
+          [t("factNeeded"), req.needed_by ? formatDay(req.needed_by) : t("noDeadline")],
+          [t("deliverTo"), city],
+          [t("category"), tcat(req.category_slug as never)],
+          [t("quantity"), `${req.quantity} (${tc("kg", { value: Math.round(Number(req.est_weight_kg) * req.quantity * 100) / 100 })})`],
+        ]} />
+        {req.notes ? <p className="text-sm">{req.notes}</p> : null}
+        {req.product_url ? (
+          <a href={req.product_url} target="_blank" rel="noreferrer nofollow" className="flex min-h-11 items-center gap-2 self-start text-sm font-semibold underline decoration-control underline-offset-4">
+            <LinkIcon width={18} height={18} />{new URL(req.product_url).hostname}
+          </a>
+        ) : null}
+        {req.restricted_level === "restricted" && req.restricted_reason ? (
+          <Alert>{t("restricted", { reason: req.restricted_reason.split(",").map((k) => tr(k as never)).join("; ") })}</Alert>
+        ) : null}
+      </div>
+      <LandedCostCard cost={cost} forOther={!mine} />
 
       {mine ? (
-        <section className="flex flex-col gap-3" aria-labelledby="m-h">
-          <h2 id="m-h" className="text-xl">{t("matchesTitle")}</h2>
+        <section className="flex flex-col" aria-labelledby="m-h">
+          <h2 id="m-h" className="text-lg">{t("matchesTitle")}</h2>
           {matches.length === 0 ? <EmptyState>{t("noMatches")}</EmptyState> : null}
           {matches.map((m) => (
             <TripCard key={m.matchId} trip={tripCard(m.trip, ref, tripPeople)} extra={
-              <div className="flex flex-col gap-2">
+              <>
                 <MatchReasons reasons={m.reasons} />
                 <OfferForm tripId={m.trip.id} requestId={req.id} defaultRupees={Math.round(req.reward_paise / 100)} cta={ttrip("invite")} />
-              </div>
+              </>
             } />
           ))}
-          {req.status === "open" ? <CancelPostButton kind="request" id={req.id} label={t("cancelRequest")} /> : null}
+          {req.status === "open" ? <div className="mt-6"><CancelPostButton kind="request" id={req.id} label={t("cancelRequest")} /></div> : null}
         </section>
       ) : myTripMatches.length ? (
         <section className="flex flex-col gap-3">
           {myTripMatches.map((m) => (
-            <Card key={m.matchId} className="flex flex-col gap-2" data-testid="match-card">
-              <RouteLine from={m.trip.from_city} to={city} />
+            <Card key={m.matchId} className="flex flex-col gap-3" data-testid="match-card">
+              <p className="text-lg font-extrabold leading-tight">{trow("fromTo", { from: cityName(m.trip.from_city), to: city })}, {ttrip("lands", { date: formatDay(m.trip.arrival_date) }).toLowerCase()}</p>
               <MatchReasons reasons={m.reasons} />
               <OfferForm tripId={m.trip.id} requestId={req.id} defaultRupees={Math.round(req.reward_paise / 100)} cta={ttrip("makeOffer")} />
             </Card>

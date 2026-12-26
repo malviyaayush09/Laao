@@ -15,9 +15,9 @@ export function ProfileEditor(p: { displayName: string; bio: string; homeCityId:
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   return (
-    <details className="rounded-[var(--radius-card)] border-2 border-line p-4">
-      <summary className="min-h-11 cursor-pointer content-center text-lg font-extrabold">{t("editTitle")}</summary>
-      <form className="mt-3 flex flex-col gap-4" onSubmit={(e) => {
+    <details className="border-y border-line">
+      <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">{t("editTitle")}</summary>
+      <form className="flex flex-col gap-4 pb-5 pt-2" onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         start(async () => {

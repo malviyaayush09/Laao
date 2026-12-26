@@ -99,6 +99,15 @@ Fixes made during acceptance:
   - Only client message namespaces are sent to the browser.
   - Reference data is cached for 10 min.
 
+### UI redesign (26 Dec 2026, branch `ui-redesign`)
+
+The owner found the first UI generic. Rebuilt around real route maps; rules in `docs/DESIGN.md`.
+- Checked: full-deal e2e, 750 unit tests, lint, types; no horizontal overflow on 14 screens at 360–1920 px; accessibility 100.
+- Lighthouse performance on this laptop swings with free memory: 69/65/62, then 85/84/82 on the same build (75/77/81 before the redesign).
+  Still under the 90 target.
+- **Missed in Phase 1:** photo upload on requests. The table and private bucket exist, but there is no upload field and no photo is shown.
+  Images found by link autofill are not shown either.
+
 ## Phase 2 — Trust and money
 
 - [ ] Razorpay Route behind PaymentProvider: order, held transfer, release, reverse, refund

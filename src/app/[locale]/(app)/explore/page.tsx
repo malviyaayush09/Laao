@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { EmptyState, RequestCard, TripCard } from "@/components/laao/cards";
+import { FiltersIcon } from "@/components/laao/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/field";
 import { Link } from "@/i18n/navigation";
@@ -13,7 +14,8 @@ import { SaveSearch, SavedSearchList } from "./save-search";
 type SP = { tab?: string; from?: string; to?: string; dateFrom?: string; dateTo?: string; category?: string; minReward?: string; sort?: string };
 
 export default async function ExplorePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<SP> }) {
-  setRequestLocale((await params).locale);
+  const { locale } = await params;
+  setRequestLocale(locale);
   const viewer = await requireViewer();
   const sp = await searchParams;
   const tab = sp.tab === "requests" ? "requests" : "trips";
@@ -69,50 +71,66 @@ export default async function ExplorePage({ params, searchParams }: { params: Pr
   const filters = { from, to, dateFrom, dateTo, category, minReward };
   const qs = (o: Record<string, string | undefined>) => new URLSearchParams(Object.entries({ ...sp, ...o }).filter((e): e is [string, string] => Boolean(e[1]))).toString();
 
+  // Sorted by date, trips read like a timetable: one heading per month, then day and weekday.
+  const monthName = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" });
+  const months = [...Map.groupBy(trips, (x) => x.arrivalDate.slice(0, 7)).entries()].map(([key, list]) => ({ key, label: monthName.format(new Date(`${key}-01T00:00:00Z`)), trips: list }));
+  const activeFilters = [from, to, dateFrom, dateTo, category, minReward].filter(Boolean).length;
+  const field = "flex min-w-0 flex-col gap-1.5 text-sm font-semibold";
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="text-2xl">{t("title")}</h1>
-      <nav className="grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1" aria-label={t("title")}>
-        {(["trips", "requests"] as const).map((k) => (
-          <Link key={k} href={`/explore?${qs({ tab: k })}`} aria-current={tab === k ? "page" : undefined}
-            className={`flex min-h-11 items-center justify-center rounded-lg font-extrabold ${tab === k ? "bg-surface shadow" : "text-muted"}`}>
-            {k === "trips" ? t("tripsTab") : t("requestsTab")}
-          </Link>
-        ))}
-      </nav>
-      <form className="grid grid-cols-2 gap-3" method="get">
-        <input type="hidden" name="tab" value={tab} />
-        <label className="flex flex-col gap-1 text-sm font-extrabold">{t("from")}
-          <Select name="from" defaultValue={from ?? ""}><option value="">{t("any")}</option>{ref.originCountries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</Select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-extrabold">{t("to")}
-          <Select name="to" defaultValue={to ?? ""}><option value="">{t("any")}</option>{ref.metros.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-extrabold">{t("dateFrom")}<Input type="date" name="dateFrom" defaultValue={dateFrom} /></label>
-        <label className="flex flex-col gap-1 text-sm font-extrabold">{t("dateTo")}<Input type="date" name="dateTo" defaultValue={dateTo} /></label>
-        <label className="flex flex-col gap-1 text-sm font-extrabold">{t("category")}
-          <Select name="category" defaultValue={category ?? ""}><option value="">{t("any")}</option>{ref.categories.map((c) => <option key={c.slug} value={c.slug}>{tcat(c.slug as never)}</option>)}</Select>
-        </label>
-        {tab === "requests" ? (
-          <label className="flex flex-col gap-1 text-sm font-extrabold">{t("minReward")}<Input type="number" inputMode="numeric" name="minReward" min={0} step={100} defaultValue={minReward} /></label>
-        ) : <span />}
-        <label className="col-span-2 flex flex-col gap-1 text-sm font-extrabold">{t("sort")}
-          <Select name="sort" defaultValue={sort}>
-            <option value="score">{t("sortScore")}</option><option value="reward">{t("sortReward")}</option><option value="date">{t("sortDate")}</option>
-          </Select>
-        </label>
-        <button type="submit" className={buttonVariants({ className: "col-span-2" })}>{t("apply")}</button>
-      </form>
-      <SaveSearch kind={tab} filters={filters} label={[from ?? tc("anyCountry"), to ? ref.cityById.get(to)?.name : null, dateTo ? `≤ ${dateTo}` : null].filter(Boolean).join(" → ")} />
-      <p className="text-sm font-extrabold text-muted" aria-live="polite">{t("results", { count })}</p>
-      {count === 0 ? (
-        <EmptyState action={<Link href={tab === "trips" ? "/post/request" : "/post/trip"} className={buttonVariants({ size: "sm" })}>{tab === "trips" ? (await getTranslations("home"))("postRequest") : (await getTranslations("home"))("postTrip")}</Link>}>
-          {t("empty", { kind: tab === "trips" ? t("requestsTab").toLowerCase() : t("tripsTab").toLowerCase() })}
-        </EmptyState>
-      ) : null}
-      <ul className="flex flex-col gap-3">
-        {tab === "trips" ? trips.map((x) => <li key={x.id}><TripCard trip={x} /></li>) : requests.map((x) => <li key={x.id}><RequestCard request={x} /></li>)}
-      </ul>
+    <div data-wide className="grid gap-x-12 gap-y-5 xl:grid-cols-[minmax(0,42rem)_18rem]">
+      <div className="flex min-w-0 flex-col gap-5">
+        <h1 className="text-xl">{t("title")}</h1>
+        <nav className="flex gap-6 border-b border-line" aria-label={t("title")}>
+          {(["trips", "requests"] as const).map((k) => (
+            <Link key={k} href={`/explore?${qs({ tab: k })}`} aria-current={tab === k ? "page" : undefined}
+              className={`-mb-px flex min-h-12 items-center border-b-[3px] text-base ${tab === k ? "border-fg font-extrabold" : "border-transparent text-muted"}`}>
+              {k === "trips" ? t("tripsTab") : t("requestsTab")}
+            </Link>
+          ))}
+        </nav>
+        <form method="get" className="flex flex-col gap-3">
+          <input type="hidden" name="tab" value={tab} />
+          <div className="grid grid-cols-2 gap-3">
+            <label className={field}>{t("from")}
+              <Select name="from" defaultValue={from ?? ""}><option value="">{t("any")}</option>{ref.originCountries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</Select>
+            </label>
+            <label className={field}>{t("to")}
+              <Select name="to" defaultValue={to ?? ""}><option value="">{t("any")}</option>{ref.metros.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
+            </label>
+          </div>
+          <details open={Boolean(dateFrom || dateTo || category || minReward)}>
+            <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold"><FiltersIcon width={18} height={18} />{t("filters")}{activeFilters ? <span className="rounded bg-fg px-1.5 text-xs text-bg tabular-nums">{activeFilters}</span> : null}</summary>
+            <div className="grid grid-cols-2 gap-3 pb-2 pt-1">
+              <label className={field}>{t("dateFrom")}<Input type="date" name="dateFrom" defaultValue={dateFrom} /></label>
+              <label className={field}>{t("dateTo")}<Input type="date" name="dateTo" defaultValue={dateTo} /></label>
+              <label className={field}>{t("category")}
+                <Select name="category" defaultValue={category ?? ""}><option value="">{t("any")}</option>{ref.categories.map((c) => <option key={c.slug} value={c.slug}>{tcat(c.slug as never)}</option>)}</Select>
+              </label>
+              <label className={field}>{t("sort")}
+                <Select name="sort" defaultValue={sort}><option value="date">{t("sortDate")}</option><option value="score">{t("sortScore")}</option><option value="reward">{t("sortReward")}</option></Select>
+              </label>
+              {tab === "requests" ? <label className={field}>{t("minReward")}<Input type="number" inputMode="numeric" name="minReward" min={0} step={100} defaultValue={minReward} /></label> : null}
+            </div>
+          </details>
+          <button type="submit" className={buttonVariants({ variant: "ink", className: "min-h-12" })}>{t("apply")}</button>
+        </form>
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+          <p className="text-sm text-muted" aria-live="polite">{t("results", { count })}</p>
+          <SaveSearch kind={tab} filters={filters} label={[from ? ref.countries.find((c) => c.code === from)?.name : tc("anyCountry"), to ? ref.cityById.get(to)?.name : null].filter(Boolean).join(" – ") + (dateTo ? `, ≤ ${dateTo}` : "")} />
+        </div>
+        {count === 0 ? (
+          <EmptyState action={<Link href={tab === "trips" ? "/post/request" : "/post/trip"} className={buttonVariants()}>{tab === "trips" ? (await getTranslations("home"))("postRequest") : (await getTranslations("home"))("postTrip")}</Link>}>
+            {t("empty", { kind: tab === "trips" ? t("requestsTab").toLowerCase() : t("tripsTab").toLowerCase() })}
+          </EmptyState>
+        ) : (
+          <div className="-mt-4">{tab === "trips" ? (sort === "date" ? months.map((m) => (
+            <section key={m.key} aria-label={m.label} className="pt-6 first:pt-2">
+              <h2 className="border-b-2 border-fg pb-2 text-base">{m.label}</h2>
+              {m.trips.map((x) => <TripCard key={x.id} trip={x} underMonth />)}
+            </section>
+          )) : trips.map((x) => <TripCard key={x.id} trip={x} />)) : requests.map((x) => <RequestCard key={x.id} request={x} />)}</div>
+        )}
+      </div>
       {searches?.length ? <SavedSearchList title={t("savedSearches")} searches={searches} removeLabel={t("removeSearch")} /> : null}
     </div>
   );

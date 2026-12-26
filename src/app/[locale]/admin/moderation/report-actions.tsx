@@ -10,8 +10,8 @@ export function ReportActions({ id, actionLabel, dismissLabel }: { id: string; a
   const go = (status: "actioned" | "dismissed") => start(async () => { await resolveReport({ id, status }); router.refresh(); });
   return (
     <div className="flex gap-2">
-      <Button size="sm" disabled={pending} onClick={() => go("actioned")}>{actionLabel}</Button>
-      <Button size="sm" variant="secondary" disabled={pending} onClick={() => go("dismissed")}>{dismissLabel}</Button>
+      <Button disabled={pending} onClick={() => go("actioned")}>{actionLabel}</Button>
+      <Button variant="secondary" disabled={pending} onClick={() => go("dismissed")}>{dismissLabel}</Button>
     </div>
   );
 }

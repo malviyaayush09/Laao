@@ -6,7 +6,15 @@ import { settleDeal } from "@/server/deals/service";
 import type { MatchReason } from "@/server/matching/score";
 import { getReference } from "@/server/reference";
 import type { RequestCardData, TripCardData } from "@/components/laao/cards";
-import type { Corridor } from "@/components/laao/corridor-map";
+
+export interface Corridor {
+  fromCountry: string;
+  fromName: string;
+  cityId: string;
+  cityName: string;
+  trips: number;
+  requests: number;
+}
 
 type Ref = Awaited<ReturnType<typeof getReference>>;
 
@@ -31,7 +39,7 @@ export function tripCard(t: Tables<"trips">, ref: Ref, people: Awaited<ReturnTyp
 export function requestCard(r: Tables<"requests">, ref: Ref, people: Awaited<ReturnType<typeof profilesById>>): RequestCardData {
   const p = r.requester_id ? people.get(r.requester_id) : undefined;
   return {
-    id: r.id, title: r.title, fromCountryName: r.from_country ? ref.countries.find((c) => c.code === r.from_country)?.name ?? r.from_country : null,
+    id: r.id, title: r.title, categorySlug: r.category_slug, fromCountryName: r.from_country ? ref.countries.find((c) => c.code === r.from_country)?.name ?? r.from_country : null,
     deliverCityName: ref.cityById.get(r.deliver_city_id)?.name ?? r.deliver_city_id, neededBy: r.needed_by, rewardPaise: r.reward_paise,
     priceInrPaise: r.price_inr_paise, requesterName: p?.display_name || "—", isSample: r.is_sample, status: r.status,
   };
@@ -49,9 +57,9 @@ export async function corridorStats(ref: Ref): Promise<Corridor[]> {
   const bump = (country: string, cityId: string, field: "trips" | "requests") => {
     const metroId = ref.cityById.get(cityId)?.metro_id ?? cityId;
     const metro = ref.cityById.get(metroId);
-    if (!metro?.lat || !metro.lng) return;
+    if (!metro) return;
     const k = key(country, cityId);
-    const c = map.get(k) ?? { fromCountry: country, fromName: ref.countries.find((x) => x.code === country)?.name ?? country, cityId: metroId, cityName: metro.name, lat: Number(metro.lat), lng: Number(metro.lng), trips: 0, requests: 0 };
+    const c = map.get(k) ?? { fromCountry: country, fromName: ref.countries.find((x) => x.code === country)?.name ?? country, cityId: metroId, cityName: metro.name, trips: 0, requests: 0 };
     c[field]++;
     map.set(k, c);
   };
@@ -90,14 +98,26 @@ export async function myMatches(opts: { tripId?: string; requestId?: string; lim
   });
 }
 
-export async function myDeals(userId: string): Promise<(Tables<"deals"> & { title: string })[]> {
+export interface DealSummary extends Tables<"deals"> { title: string; otherName: string; iRated: boolean }
+
+export async function myDeals(userId: string): Promise<DealSummary[]> {
   const db = await userClient();
   const { data } = await db.from("deals").select("*").or(`traveller_id.eq.${userId},requester_id.eq.${userId}`).order("updated_at", { ascending: false }).limit(100);
-  const deals = await Promise.all((data ?? []).map((d) => settleDeal(d)));
+  if (!data?.length) return [];
+  const deals = await Promise.all(data.map((d) => settleDeal(d)));
   const reqIds = deals.map((d) => d.request_id).filter((x): x is string => Boolean(x));
-  const { data: reqs } = reqIds.length ? await db.from("requests").select("id, title").in("id", reqIds) : { data: [] };
+  const delivered = deals.filter((d) => d.status === "DELIVERED").map((d) => d.id);
+  const [{ data: reqs }, people, { data: rated }] = await Promise.all([
+    reqIds.length ? db.from("requests").select("id, title").in("id", reqIds) : Promise.resolve({ data: [] }),
+    profilesById(deals.map((d) => (d.traveller_id === userId ? d.requester_id : d.traveller_id))),
+    delivered.length ? db.from("ratings").select("deal_id").eq("rater_id", userId).in("deal_id", delivered) : Promise.resolve({ data: [] }),
+  ]);
   const titles = new Map((reqs ?? []).map((r) => [r.id, r.title]));
-  return deals.map((d) => ({ ...d, title: (d.request_id && titles.get(d.request_id)) || "—" }));
+  const ratedIds = new Set((rated ?? []).map((r) => r.deal_id));
+  return deals.map((d) => {
+    const other = d.traveller_id === userId ? d.requester_id : d.traveller_id;
+    return { ...d, title: (d.request_id && titles.get(d.request_id)) || "—", otherName: (other && people.get(other)?.display_name) || "—", iRated: ratedIds.has(d.id) };
+  });
 }
 
 export async function unreadCount(userId: string): Promise<number> {

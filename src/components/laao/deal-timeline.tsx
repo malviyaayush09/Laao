@@ -4,20 +4,23 @@ import type { DealStatus } from "@/server/deals/machine";
 
 const STEPS = ["OFFERED", "ACCEPTED", "PURCHASED", "IN_TRANSIT", "LANDED", "DELIVERED", "COMPLETED"] as const;
 
-/** Food-delivery-style tracker with a timestamp on each reached step. */
+/** Every step of the deal with the time it happened. Flown steps are joined by a solid line, the rest are dashed. */
 export function DealTimeline({ status, stamps }: { status: DealStatus; stamps: Partial<Record<(typeof STEPS)[number], string | null>> }) {
   const t = useTranslations("timeline");
   const reached = STEPS.indexOf(status as (typeof STEPS)[number]);
   return (
-    <ol className="relative ml-3 border-l-2 border-dashed border-accent/60">
+    <ol>
       {STEPS.map((step, i) => {
         const done = reached >= 0 ? i <= reached : Boolean(stamps[step]);
-        const current = i === reached;
+        const joined = done && (reached >= 0 ? i < reached : Boolean(stamps[STEPS[i + 1] ?? "COMPLETED"]));
         return (
-          <li key={step} className="mb-4 ml-5 last:mb-0" aria-current={current ? "step" : undefined}>
-            <span className={`absolute -left-[9px] mt-1 size-4 rounded-full border-2 ${done ? "border-accent bg-accent" : "border-line bg-bg"}`} aria-hidden />
-            <p className={`font-extrabold ${done ? "" : "text-muted"}`}>{t(step)}</p>
-            {stamps[step] ? <p className="text-sm text-muted">{formatInstant(stamps[step] as string)}</p> : null}
+          <li key={step} className="grid grid-cols-[1rem_1fr_auto] gap-x-4" aria-current={i === reached ? "step" : undefined}>
+            <span className="flex flex-col items-center" aria-hidden>
+              <span className={`mt-1.5 size-3 shrink-0 rounded-full ${done ? "bg-accent" : "ring-2 ring-inset ring-control"}`} />
+              {i < STEPS.length - 1 ? <span className={`w-0 flex-1 border-l-2 ${joined ? "border-accent" : "border-dashed border-line"}`} /> : null}
+            </span>
+            <span className={`pb-4 ${i === reached ? "font-extrabold" : done ? "" : "text-muted"}`}>{t(step)}</span>
+            {stamps[step] ? <time className="pt-0.5 text-sm tabular-nums text-muted">{formatInstant(stamps[step] as string)}</time> : <span />}
           </li>
         );
       })}

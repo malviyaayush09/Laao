@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { AllowanceMeter } from "@/components/laao/allowance-meter";
 import { EmptyState, MatchReasons, RequestCard, SampleBadge } from "@/components/laao/cards";
 import { OfferForm } from "@/components/laao/offer-form";
-import { RouteLine } from "@/components/laao/route-line";
+import { Facts } from "@/components/laao/facts";
+import { RouteStrip } from "@/components/laao/route-strip";
 import { Alert, Badge, Card } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { formatDay } from "@/lib/dates";
@@ -13,7 +14,7 @@ import { requireViewer } from "@/server/auth";
 import { allowanceWarning } from "@/server/customs/allowance";
 import { userClient } from "@/server/db/clients";
 import { myMatches, profilesById, requestCard } from "@/server/queries";
-import { getReference } from "@/server/reference";
+import { getReference, metroOf } from "@/server/reference";
 import { CancelPostButton } from "./cancel-button";
 
 export default async function TripPage({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ posted?: string; request?: string }> }) {
@@ -25,12 +26,11 @@ export default async function TripPage({ params, searchParams }: { params: Promi
   const db = await userClient();
   const { data: trip } = await db.from("trips").select("*").eq("id", id).maybeSingle();
   if (!trip) notFound();
-  const [t, tc, to, ref] = await Promise.all([getTranslations("trip"), getTranslations("common"), getTranslations("offer"), getReference()]);
+  const [t, tc, to, tr, ref] = await Promise.all([getTranslations("trip"), getTranslations("common"), getTranslations("offer"), getTranslations("row"), getReference()]);
   const mine = trip.traveller_id === viewer.id;
   const people = await profilesById([trip.traveller_id]);
   const owner = trip.traveller_id ? people.get(trip.traveller_id) : undefined;
   const city = ref.cityById.get(trip.to_city_id)?.name ?? trip.to_city_id;
-  const country = ref.countries.find((c) => c.code === trip.from_country)?.name ?? trip.from_country;
 
   const matches = await myMatches({ tripId: trip.id });
   const allowance = mine ? await tripAllowance(trip) : null;
@@ -39,38 +39,32 @@ export default async function TripPage({ params, searchParams }: { params: Promi
   const myRequestMatches = !mine ? matches.filter((m) => m.request.requester_id === viewer.id) : [];
 
   return (
-    <div className="flex flex-col gap-6">
-      {sp.posted ? <Alert tone="ok">{t("posted")}</Alert> : null}
-      <header className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <Badge tone={trip.status === "open" ? "ok" : "neutral"}>{t(`status_${trip.status}`)}</Badge>
-          <SampleBadge show={trip.is_sample} label={tc("sample")} />
-        </div>
-        <h1 className="text-2xl">{t("detailTitle", { from: `${trip.from_city}, ${country}`, to: city })}</h1>
-        <RouteLine from={trip.from_city} to={city} />
-      </header>
-      <Card className="grid grid-cols-2 gap-3 text-[15px]">
-        <p><strong>{t("lands", { date: formatDay(trip.arrival_date) })}</strong></p>
-        <p>{t("spare", { kg: Number(trip.spare_weight_kg) })}</p>
-        <p>{t("maxItem", { amount: formatInr(trip.max_item_value_paise) })}</p>
-        <p>{trip.handover_options.map((h) => t(`handover_${h}` as never)).join(", ")}</p>
-        <p className="col-span-2">
-          {t("by")}: <Link className="font-extrabold underline" href={`/u/${trip.traveller_id}`}>{owner?.display_name || "—"}</Link> · {owner?.trust_score ?? 10}/100
-        </p>
-        {trip.note ? <p className="col-span-2 text-muted">{trip.note}</p> : null}
-      </Card>
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-5">
+        <RouteStrip fromCountry={trip.from_country} fromCity={trip.from_city} metroId={metroOf(trip.to_city_id, ref.cityById)} toName={city} />
+        {sp.posted ? <Alert tone="ok">{t("posted")}</Alert> : null}
+        <header>
+          <h1 className="text-xl">{t("lands", { date: formatDay(trip.arrival_date) })}</h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+            <Link className="-my-2.5 inline-flex min-h-11 items-center font-semibold underline decoration-control underline-offset-4" href={`/u/${trip.traveller_id}`}>{owner?.display_name || "—"}</Link>
+            <span className="text-muted">{tr("trust", { score: owner?.trust_score ?? 10 })}</span>
+            <Badge tone={trip.status === "open" ? "ok" : "neutral"}>{t(`status_${trip.status}`)}</Badge>
+            <SampleBadge show={trip.is_sample} label={tc("sample")} />
+          </p>
+        </header>
+        <Facts items={[
+          [t("factSpare"), tr("spareKg", { kg: Number(trip.spare_weight_kg) })],
+          [t("factMax"), formatInr(trip.max_item_value_paise)],
+          [t("meet"), trip.handover_options.map((h) => t(`handover_${h}` as never)).join(", ")],
+        ]} />
+        {trip.note ? <p className="text-sm">{trip.note}</p> : null}
+      </div>
 
       {mine && allowance ? <AllowanceMeter meter={allowance.meter} sourceUrl={allowance.sourceUrl} /> : null}
-      {mine && sp.posted ? (
-        <Card className="border-dashed">
-          <h2 className="text-lg">{t("returnLegTitle")}</h2>
-          <p className="text-muted">{t("returnLegBody")}</p>
-        </Card>
-      ) : null}
 
       {mine ? (
-        <section className="flex flex-col gap-3" aria-labelledby="m-h">
-          <h2 id="m-h" className="text-xl">{t("matchesTitle")}</h2>
+        <section className="flex flex-col" aria-labelledby="m-h">
+          <h2 id="m-h" className="text-lg">{t("matchesTitle")}</h2>
           {matches.length === 0 ? <EmptyState>{t("noMatches")}</EmptyState> : null}
           {matches.map((m) => {
             const warn = allowance && !m.request.accepts_duty
@@ -79,21 +73,21 @@ export default async function TripPage({ params, searchParams }: { params: Promi
             const over = allowance ? m.request.price_inr_paise - allowance.meter.leftPaise : 0;
             return (
               <RequestCard key={m.matchId} request={requestCard(m.request, ref, matchPeople)} extra={
-                <div className="flex flex-col gap-2">
+                <>
                   <MatchReasons reasons={m.reasons} />
                   <OfferForm tripId={trip.id} requestId={m.request.id} defaultRupees={Math.round(m.request.reward_paise / 100)} cta={t("makeOffer")}
                     warning={warn === "over" ? to("allowanceOver", { amount: formatInr(over) }) : warn === "near" ? to("allowanceNear") : undefined} />
-                </div>
+                </>
               } />
             );
           })}
-          {trip.status === "open" ? <CancelPostButton kind="trip" id={trip.id} label={t("cancelTrip")} /> : null}
+          {trip.status === "open" ? <div className="mt-6"><CancelPostButton kind="trip" id={trip.id} label={t("cancelTrip")} /></div> : null}
         </section>
       ) : myRequestMatches.length ? (
         <section className="flex flex-col gap-3">
           {myRequestMatches.filter((m) => !sp.request || m.request.id === sp.request).map((m) => (
-            <Card key={m.matchId} className="flex flex-col gap-2">
-              <p className="font-extrabold">{m.request.title}</p>
+            <Card key={m.matchId} className="flex flex-col gap-3">
+              <p className="text-lg font-extrabold leading-tight">{m.request.title}</p>
               <MatchReasons reasons={m.reasons} />
               <OfferForm tripId={trip.id} requestId={m.request.id} defaultRupees={Math.round(m.request.reward_paise / 100)} cta={t("invite")} />
             </Card>

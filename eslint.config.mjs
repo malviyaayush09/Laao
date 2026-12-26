@@ -13,7 +13,7 @@ const config = [
     },
   },
   {
-    ignores: [".next/**", "node_modules/**", "out/**", "playwright-report/**", "test-results/**", "next-env.d.ts", "public/sw.js"],
+    ignores: [".next/**", ".next-preview/**", "node_modules/**", "out/**", "playwright-report/**", "test-results/**", "next-env.d.ts", "public/sw.js"],
   },
 ];
 export default config;

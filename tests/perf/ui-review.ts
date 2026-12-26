@@ -1,0 +1,127 @@
+/**
+ * Design review: screenshots of the main screens (phone, dark, desktop) and a horizontal-overflow audit at 360–1920 px.
+ * Creates two throwaway users with a trip, a request and a deal, and deletes them afterwards.
+ * Needs a running production build with EMAIL_PROVIDER=mock:  REVIEW_BASE=http://localhost:3100 pnpm tsx tests/perf/ui-review.ts [shots] [overflow]
+ */
+import { mkdirSync } from "node:fs";
+import { chromium, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { onboard, signIn } from "../e2e/helpers";
+import type { Database } from "../../src/server/db/types";
+
+const BASE = process.env.REVIEW_BASE ?? "http://localhost:3100";
+const OUT = process.env.REVIEW_OUT ?? "tests/perf/reports/ui";
+const only = process.argv.slice(2);
+const run = (k: string) => only.length === 0 || only.includes(k);
+mkdirSync(OUT, { recursive: true });
+
+const db = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", process.env.SUPABASE_SERVICE_ROLE_KEY ?? "", { auth: { persistSession: false } });
+const day = (n: number) => new Date(Date.now() + 5.5 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
+function check<T>(r: { data: T; error: { message: string } | null }): NonNullable<T> {
+  if (r.error || r.data === null || r.data === undefined) throw new Error(r.error?.message ?? "no data");
+  return r.data;
+}
+
+const browser = await chromium.launch();
+const ids: string[] = [];
+// Users left behind by an interrupted run of this script.
+const { data: old } = await db.from("profile_contacts").select("user_id").like("email", "ui-%@laao.test");
+ids.push(...(old ?? []).map((o) => o.user_id));
+const t0 = Date.now();
+const lap = (m: string) => console.log(`${((Date.now() - t0) / 1000).toFixed(0)}s ${m}`);
+try {
+  const tag = Date.now();
+  const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const email = `ui-${tag}@laao.test`;
+  await signIn(page, email);
+  await onboard(page, "Rohan Mehta");
+  const me = check(await db.from("profile_contacts").select("user_id").eq("email", email).single()).user_id;
+  const made = await db.auth.admin.createUser({ email: `ui-b-${tag}@laao.test`, email_confirm: true });
+  if (made.error) throw made.error;
+  const priya = made.data.user.id;
+  ids.push(me, priya);
+  await db.from("profiles").update({ display_name: "Priya Nair", home_city_id: "bengaluru", onboarded_at: new Date().toISOString(), trust_score: 45 }).eq("id", priya);
+  await db.from("profile_contacts").update({ phone_e164: "+919845012345" }).eq("user_id", priya);
+
+  const mkReq = async (title: string) => check(await db.from("requests").insert({
+    requester_id: priya, title, category_slug: "electronics", price_minor: 24_900, price_currency: "USD", price_inr_paise: 2_129_000, india_price_paise: 3_200_000,
+    reward_paise: 200_000, from_country: "US", deliver_city_id: "bengaluru", needed_by: day(24), est_weight_kg: 0.3, notes: "White, sealed box please.",
+  }).select("id").single()).id;
+  const trip = check(await db.from("trips").insert({
+    traveller_id: me, from_country: "US", from_city: "San Francisco (SFO)", to_city_id: "bengaluru", arrival_date: day(10), departure_date: day(9),
+    spare_weight_kg: 3, max_item_value_paise: 5_000_000, handover_options: ["meetup", "airport"],
+  }).select("id").single()).id;
+  const mkDeal = async (title: string, events: [Database["public"]["Enums"]["deal_status"], string, string][]) => {
+    const d = check(await db.rpc("create_deal", { p_trip_id: trip, p_request_id: await mkReq(title), p_by_side: "requester", p_by_user: priya, p_reward_paise: 220_000, p_message: "Can you bring this?", p_offer_expires_at: new Date(Date.now() + 40 * 3_600_000).toISOString(), p_fee_paise: 0 }));
+    for (const [from, ev, kind] of events) {
+      check(await db.rpc("apply_deal_transition", { p_deal_id: d.id, p_expected: from, p_event: ev, p_actor_id: kind === "traveller" ? me : priya, p_actor_kind: kind, p_patch: ev === "accept" ? { purchase_deadline: day(6) } : {} }));
+    }
+    return d.id;
+  };
+  const [offer, flying] = await Promise.all([
+    mkDeal("Kindle Paperwhite 16 GB", []),
+    mkDeal("AirPods Pro 3, white", [["OFFERED", "accept", "traveller"], ["ACCEPTED", "purchase", "traveller"], ["PURCHASED", "depart", "traveller"]]),
+  ]);
+  await db.from("messages").insert([
+    { deal_id: flying, sender_id: priya, body: "Hi Rohan, thanks for doing this. White ones if they have them." },
+    { deal_id: flying, sender_id: me, body: "Got them. Receipt is in the deal." }, { deal_id: flying, sender_id: me, quick_reply_key: "quick_meet" },
+    { deal_id: flying, sender_id: priya, body: "Indiranagar metro works for me. Can I pay advance on UPI?", safety_flags: ["advance_payment"] },
+  ], { defaultToNull: false });
+  const pool = check(await db.from("requests").select("id").eq("is_sample", true).eq("status", "open").eq("deliver_city_id", "bengaluru").eq("from_country", "US").limit(3));
+  await db.from("matches").insert(pool.map((r, i) => ({ trip_id: trip, request_id: r.id, score: 80 - i * 6, reasons: [{ key: "same_route" }, { key: "lands_before", params: { days: 6 + i * 3 } }, { key: "good_reward" }] })));
+  const sample = check(await db.from("requests").select("id").eq("is_sample", true).eq("status", "open").not("from_country", "is", null).limit(1).single()).id;
+  const urls: [string, string][] = [
+    ["home", "/"], ["explore", "/explore"], ["explore-requests", "/explore?tab=requests"], ["post-trip", "/post/trip"], ["post-request", "/post/request"],
+    ["trip", `/trips/${trip}`], ["request", `/requests/${sample}`], ["deal-offer", `/deals/${offer}`], ["deal-flying", `/deals/${flying}`], ["chat", `/deals/${flying}/chat`],
+    ["deals", "/deals"], ["profile", "/profile"], ["settings", "/settings"],
+  ];
+  const state = await ctx.storageState();
+  lap("data ready");
+  const settle = async (p: Page) => { await p.waitForLoadState("load"); await p.waitForFunction(() => !document.querySelector("[aria-busy=true]")); await p.waitForTimeout(250); };
+  const inPool = async <T>(xs: T[], n: number, f: (x: T) => Promise<void>) => { const q = [...xs]; await Promise.all(Array.from({ length: n }, async () => { for (let x = q.shift(); x !== undefined; x = q.shift()) await f(x); })); };
+
+  if (run("shots")) {
+    const anon = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+    const land = await anon.newPage();
+    await land.goto("/"); await settle(land); await land.waitForTimeout(1600);
+    await land.screenshot({ path: `${OUT}/landing.png`, fullPage: true });
+    await land.setViewportSize({ width: 1440, height: 900 }); await land.screenshot({ path: `${OUT}/landing-desktop.png` });
+    await inPool(urls, 4, async ([name, url]) => {
+      const p = await ctx.newPage();
+      await p.goto(url); await settle(p);
+      await p.addStyleTag({ content: "nav.tabbar{position:static!important}" });
+      await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: name !== "chat" });
+      await p.close();
+    });
+    const dark = await browser.newContext({ baseURL: BASE, storageState: state, colorScheme: "dark", viewport: { width: 390, height: 844 } });
+    const wide = await browser.newContext({ baseURL: BASE, storageState: state, viewport: { width: 1440, height: 900 } });
+    await Promise.all([["home", "/"], ["deal-flying", `/deals/${flying}`]].flatMap(([n, u]) => [[dark, "dark"], [wide, "desktop"]].map(async ([c, k]) => {
+      const p = await (c as typeof dark).newPage(); await p.goto(u as string); await settle(p); await p.screenshot({ path: `${OUT}/${n}-${k as string}.png` });
+    })));
+  }
+  if (run("shots")) lap("shots done");
+  if (run("overflow")) {
+    const bad: string[] = [];
+    await inPool([...urls, ["landing", "/"] as [string, string]], 5, async ([name, url]) => {
+      const c = name === "landing" ? await browser.newContext({ baseURL: BASE }) : await browser.newContext({ baseURL: BASE, storageState: state });
+      const p = await c.newPage();
+      await p.goto(url); await settle(p);
+      for (const w of [360, 414, 768, 1024, 1440, 1920]) {
+        await p.setViewportSize({ width: w, height: 900 });
+        const [sw, cw] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+        if (sw > cw) bad.push(`${name} @${w}: ${sw} > ${cw}`);
+      }
+      const small = await p.evaluate(() => [...document.querySelectorAll("main a, main button, nav a")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 24; }).length);
+      if (small) bad.push(`${name}: ${small} targets under 24 px`);
+      await c.close();
+    });
+    console.log(bad.length ? bad.join("\n") : `no horizontal overflow on ${urls.length + 1} screens × 6 widths`);
+  }
+} finally {
+  await browser.close();
+  const mine = [...new Set(ids.filter(Boolean))];
+  await Promise.all([db.from("trips").delete().in("traveller_id", mine), db.from("requests").delete().in("requester_id", mine)]);
+  await Promise.all(mine.map((id) => db.auth.admin.deleteUser(id)));
+  lap(`removed ${mine.length} test users`);
+}

@@ -15,7 +15,7 @@ export default async function ConfigPage({ params }: { params: Promise<{ table: 
   const rows = (data ?? []) as unknown as Record<string, unknown>[];
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl">{t("config")}: {tb}</h1>
+      <h1 className="text-xl">{t("config")}: {tb}</h1>
       <p className="text-sm text-muted">{t("audit")}</p>
       {rows.map((r) => <ConfigRow key={String(r.id)} table={tb} id={String(r.id)} fields={fields} values={Object.fromEntries(fields.map((f) => [f, r[f] ?? null]))} />)}
       <ConfigRow table={tb} id={null} fields={fields} values={Object.fromEntries(fields.map((f) => [f, null]))} />

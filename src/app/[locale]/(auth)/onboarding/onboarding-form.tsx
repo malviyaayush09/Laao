@@ -39,11 +39,13 @@ export function OnboardingForm({ initialName, locale, cities }: { initialName: s
 
   return (
     <form onSubmit={step === 3 ? finish : (e) => { e.preventDefault(); setStep(step + 1); }} className="flex flex-col gap-6">
-      <p className="text-sm font-extrabold text-muted">{t("step", { current: step, total: 3 })}</p>
-      <div className="route-line" aria-hidden style={{ width: `${(step / 3) * 100}%` }} />
-      {step === 1 ? (
+      <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-3 gap-1.5" aria-hidden>{[1, 2, 3].map((n) => <span key={n} className={`h-1 rounded-full ${n <= step ? "bg-fg" : "bg-line"}`} />)}</div>
+        <p className="text-xs text-muted">{t("step", { current: step, total: 3 })}</p>
+      </div>
+            {step === 1 ? (
         <>
-          <h1 className="text-3xl">{t("nameTitle")}</h1>
+          <h1 className="text-2xl">{t("nameTitle")}</h1>
           <Field label={t("nameLabel")} htmlFor="name">
             <Input id="name" autoComplete="name" required minLength={2} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           </Field>
@@ -52,10 +54,10 @@ export function OnboardingForm({ initialName, locale, cities }: { initialName: s
       ) : null}
       {step === 2 ? (
         <>
-          <h1 className="text-3xl">{t("cityTitle")}</h1>
+          <h1 className="text-2xl">{t("cityTitle")}</h1>
           <Field label={t("cityLabel")} htmlFor="city">
             <Select id="city" required value={city} onChange={(e) => setCity(e.target.value)}>
-              <option value="" disabled>—</option>
+              <option value="" disabled />
               {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </Field>
@@ -67,7 +69,7 @@ export function OnboardingForm({ initialName, locale, cities }: { initialName: s
       ) : null}
       {step === 3 ? (
         <>
-          <h1 className="text-3xl">{t("langTitle")}</h1>
+          <h1 className="text-2xl">{t("langTitle")}</h1>
           <Field label={t("langLabel")} htmlFor="lang">
             <Select id="lang" value={lang} onChange={(e) => setLang(e.target.value === "hi" ? "hi" : "en")}>
               <option value="en">English</option>
@@ -76,7 +78,8 @@ export function OnboardingForm({ initialName, locale, cities }: { initialName: s
           </Field>
           <div className="flex flex-col">
             <Checkbox name="consentAccount" checked={consent} onChange={(e) => setConsent(e.target.checked)} required
-              label={<>{t("consentAccount")} <Link href="/legal/privacy" className="underline">↗</Link></>} />
+              label={t("consentAccount")} />
+            <Link href="/legal/privacy" target="_blank" className="ml-8 flex min-h-11 items-center self-start text-sm underline decoration-control underline-offset-4">{t("readPolicy")}</Link>
             <Checkbox name="consentEmail" checked={email} onChange={(e) => setEmail(e.target.checked)} label={t("consentEmail")} />
             <Checkbox name="consentWhatsapp" checked={wa} onChange={(e) => setWa(e.target.checked)} label={t("consentWhatsapp")} />
           </div>

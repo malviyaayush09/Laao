@@ -9,7 +9,7 @@ export default async function PostTripPage({ params }: { params: Promise<{ local
   const [ref, t, tc] = await Promise.all([getReference(), getTranslations("trip"), getTranslations("categories")]);
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl">{t("formTitle")}</h1>
+      <h1 className="text-xl">{t("formTitle")}</h1>
       <TripForm
         countries={ref.originCountries.map((c) => ({ code: c.code, name: c.name }))}
         cities={ref.metros.map((c) => ({ id: c.id, name: c.name }))}

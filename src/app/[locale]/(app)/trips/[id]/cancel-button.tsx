@@ -9,7 +9,7 @@ export function CancelPostButton({ kind, id, label }: { kind: "trip" | "request"
   const [pending, start] = useTransition();
   const router = useRouter();
   return (
-    <Button variant="danger" size="sm" disabled={pending} onClick={() => start(async () => {
+    <Button variant="danger" disabled={pending} onClick={() => start(async () => {
       if (kind === "trip") await cancelTrip({ tripId: id });
       else await cancelRequest({ requestId: id });
       router.refresh();

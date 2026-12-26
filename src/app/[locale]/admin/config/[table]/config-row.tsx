@@ -17,7 +17,7 @@ export function ConfigRow({ table, id, fields, values }: { table: string; id: st
   const [pending, start] = useTransition();
   const router = useRouter();
   return (
-    <form className="grid gap-2 rounded-xl border-2 border-line p-3 sm:grid-cols-2" onSubmit={(e) => {
+    <form className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-2" onSubmit={(e) => {
       e.preventDefault();
       start(async () => {
         const r = await saveConfigRow({ table, id, values: state });
@@ -45,7 +45,7 @@ export function ConfigRow({ table, id, fields, values }: { table: string; id: st
         );
       })}
       <div className="flex items-center gap-2 sm:col-span-2">
-        <Button type="submit" size="sm" disabled={pending}>{t("saveRow")}</Button>
+        <Button type="submit" disabled={pending}>{t("saveRow")}</Button>
         {msg ? <Alert tone={msg === "✓" ? "ok" : "warn"} className="py-1">{msg}</Alert> : null}
       </div>
     </form>
