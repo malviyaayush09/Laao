@@ -32,7 +32,8 @@
     "start:vinext": "vite preview",
     "live:check": "tsx scripts/live.ts check",
     "live:db": "tsx scripts/live.ts db",
-    "live:deploy": "tsx scripts/live.ts deploy"
+    "live:deploy": "tsx scripts/live.ts deploy",
+    "test-site:deploy": "tsx scripts/live.ts test-site"
   },
   "dependencies": {
     "@fontsource/noto-sans-devanagari": "^5.2.0",

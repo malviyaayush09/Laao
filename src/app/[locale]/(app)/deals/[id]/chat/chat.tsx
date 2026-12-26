@@ -37,20 +37,26 @@ export function Chat({ dealId, me, otherId, initial, blocked }: { dealId: string
   // Realtime: new messages and read receipts (RLS limits rows to deal parties).
   useEffect(() => {
     const sb = browserClient();
-    const ch = sb.channel(`deal:${dealId}`)
+    let closed = false;
+    const channel = sb.channel(`deal:${dealId}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `deal_id=eq.${dealId}` }, (p) => {
         setMessages((prev) => (prev.some((m) => m.id === (p.new as Msg).id) ? prev : [...prev, p.new as Msg]));
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `deal_id=eq.${dealId}` }, (p) => {
         setMessages((prev) => prev.map((m) => (m.id === (p.new as Msg).id ? (p.new as Msg) : m)));
-      })
-      .subscribe();
+      });
+    // Attach the person's login before joining. Joining first counts as anonymous, and row-level security then withholds every message.
+    void sb.auth.getSession().then(async ({ data }) => {
+      if (closed) return;
+      await sb.realtime.setAuth(data.session?.access_token ?? null);
+      if (!closed) channel.subscribe();
+    });
     // Fallback poll every 5 s in case Realtime is unavailable on the network.
     const poll = setInterval(async () => {
       const { data } = await sb.from("messages").select("*").eq("deal_id", dealId).order("created_at").limit(200);
       if (data) setMessages(data);
     }, 5000);
-    return () => { void sb.removeChannel(ch); clearInterval(poll); };
+    return () => { closed = true; void sb.removeChannel(channel); clearInterval(poll); };
   }, [dealId]);
 
   useEffect(() => {
@@ -59,6 +65,11 @@ export function Chat({ dealId, me, otherId, initial, blocked }: { dealId: string
     const paths = messages.map((m) => m.image_path).filter((p): p is string => Boolean(p) && !images[p as string]);
     if (paths.length) void chatImageUrls({ dealId, paths }).then((r) => r.ok && setImages((prev) => ({ ...prev, ...r.data })));
   }, [messages, me, dealId, images]);
+
+  async function refresh() {
+    const { data } = await browserClient().from("messages").select("*").eq("deal_id", dealId).order("created_at").limit(200);
+    if (data) setMessages(data);
+  }
 
   function send(body?: string, quickReplyKey?: (typeof QUICK)[number]) {
     if (!body?.trim() && !quickReplyKey) return;
@@ -77,8 +88,7 @@ export function Chat({ dealId, me, otherId, initial, blocked }: { dealId: string
         if (body) setText(body); // give the message back instead of losing it
         return;
       }
-      const { data } = await browserClient().from("messages").select("*").eq("deal_id", dealId).order("created_at").limit(200);
-      if (data) setMessages(data);
+      await refresh();
     });
   }
 
@@ -138,6 +148,7 @@ export function Chat({ dealId, me, otherId, initial, blocked }: { dealId: string
                   fd.set("file", ready.file);
                   const r = await sendChatImage(fd);
                   if (!r.ok) setNotice(r.error === "blocked" ? t("blocked") : t("sendFailed"));
+                  else await refresh();
                 } catch {
                   setNotice(t("sendFailed"));
                 }

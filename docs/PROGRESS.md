@@ -115,7 +115,12 @@ The owner chose Cloudflare Workers over Vercel (stack change approved). Built wi
 - Landing page CPU is about 75 ms on this laptop against the free plan's 10 ms, so plan on Workers Paid ($5/month).
 - Fixed on the way: the live FX source has no AED (derived from the dollar peg); a live site refuses the secrets published in this repo,
   mock email and mock rates; sign-in codes are limited per visitor; forms keep what was typed before the page was ready.
-- Not checked: real Cloudflare deployment, link autofill with real shops from Workers, Lighthouse on the live site.
+- **Test site:** https://laao-test.malviyaayush2609.workers.dev (practice database, hidden from search, no scheduled jobs).
+  Publish it with `pnpm test-site:deploy <address>`. Full-deal e2e passes there (`E2E_BASE_URL=… pnpm e2e`), and 60 of 60 page loads worked
+  on the free plan.
+- **Correction:** chat was reported as realtime in Phase 1, but only the 5-second fallback worked: the channel joined before the login was
+  attached, so RLS withheld every message. Fixed; messages now arrive in 0.2–0.5 s on the test site, with a test in `tests/rls`.
+- Not checked: link autofill with real shops from Workers, Lighthouse on the deployed site, heavier traffic on the free plan.
 
 ## Phase 2 — Trust and money
 

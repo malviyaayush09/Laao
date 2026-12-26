@@ -10,13 +10,14 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
-    baseURL: `http://localhost:${port}`,
+    baseURL: process.env.E2E_BASE_URL ?? `http://localhost:${port}`,
     viewport: { width: 390, height: 844 },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
   projects: [{ name: "mobile-chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } }],
-  webServer: {
+  // E2E_BASE_URL runs the tests against a deployed test site instead of a local server.
+  webServer: process.env.E2E_BASE_URL ? undefined : {
     command: process.env.E2E_SERVER_COMMAND ?? "pnpm start",
     port,
     reuseExistingServer: true,

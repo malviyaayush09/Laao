@@ -9,11 +9,18 @@ export const SCHEDULE: Record<string, string[]> = {
   "30 20 * * *": ["rematch"], // 02:00 IST
 };
 
-type Env = Record<string, unknown> & { CRON_SECRET?: string; NEXT_PUBLIC_SITE_URL?: string };
+type Env = Record<string, unknown> & { APP_ENV?: string; CRON_SECRET?: string; NEXT_PUBLIC_SITE_URL?: string };
 type Ctx = Parameters<typeof handler.fetch>[2];
 
 const worker = {
-  fetch: handler.fetch,
+  async fetch(request: Request, env: Env, ctx: Ctx): Promise<Response> {
+    const res = await handler.fetch(request, env as never, ctx);
+    if (env.APP_ENV === "live") return res;
+    // Test copies stay out of search results.
+    const copy = new Response(res.body, res);
+    copy.headers.set("x-robots-tag", "noindex, nofollow");
+    return copy;
+  },
   async scheduled(event: { cron: string }, env: Env, ctx: Ctx): Promise<void> {
     for (const job of SCHEDULE[event.cron] ?? []) {
       const url = new URL(`/api/cron/${job}`, env.NEXT_PUBLIC_SITE_URL ?? "http://localhost");

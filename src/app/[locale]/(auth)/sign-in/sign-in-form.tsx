@@ -22,7 +22,7 @@ export function SignInForm({ phoneEnabled }: { phoneEnabled: boolean }) {
   const [pending, start] = useTransition();
 
   const errorText = (code: string) =>
-    code === "rate_limited" ? t("tooMany") : code === "phone_disabled" ? t("phoneDisabled") : code === "invalid_code" ? t("invalidCode") : t("invalidCode");
+    code === "rate_limited" ? t("tooMany") : code === "phone_disabled" ? t("phoneDisabled") : code === "invalid_code" || code === "invalid_input" ? t("invalidCode") : t("sendFailed");
 
   function send(e: React.FormEvent) {
     e.preventDefault();

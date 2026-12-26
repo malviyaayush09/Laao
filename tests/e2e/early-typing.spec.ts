@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+// Runs without the app: the hook is exercised by sign-in here, and by chat photos in full-deal.spec.ts on a deployed site.
 // People on slow connections type before the page's JavaScript arrives. What they typed must survive and count.
 test("text typed before the page is interactive is kept", async ({ page }) => {
   let release = () => {};

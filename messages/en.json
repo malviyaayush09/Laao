@@ -98,7 +98,8 @@
     "tooMany": "Too many attempts. Wait a few minutes and try again.",
     "phoneDisabled": "Phone sign-in is switched off in this environment. Use email.",
     "consent": "By continuing you agree to the Terms and the Privacy Policy (drafts).",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "sendFailed": "We couldn’t send a code to that address. Check it and try again."
   },
   "onboarding": {
     "step": "Step {current} of {total}",

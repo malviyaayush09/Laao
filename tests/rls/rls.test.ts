@@ -67,6 +67,22 @@ describe("messages and receipts", () => {
     expect((await B.db.from("messages").select("body").eq("deal_id", dealId)).data).toEqual([{ body: "Bought it" }]);
     expect((await C.db.from("messages").select("*").eq("deal_id", dealId)).data).toEqual([]);
   });
+  it("new messages reach a signed-in party live, and an outsider never", async () => {
+    const heard: Record<string, boolean> = {};
+    const join = async (u: TestUser, name: string) => {
+      await u.db.realtime.setAuth((await u.db.auth.getSession()).data.session?.access_token ?? null);
+      const ch = u.db.channel(`rls-${name}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `deal_id=eq.${dealId}` }, () => { heard[name] = true; });
+      await new Promise<void>((ok, no) => ch.subscribe((s, e) => (s === "SUBSCRIBED" ? ok() : s === "CLOSED" ? undefined : no(e ?? new Error(s)))));
+      return () => u.db.removeChannel(ch);
+    };
+    const leave = await Promise.all([join(B, "party"), join(C, "outsider")]);
+    await new Promise((r) => setTimeout(r, 1500));
+    const { data: sent } = await svc.from("messages").insert({ deal_id: dealId, sender_id: A.id, body: "live" }).select("id").single();
+    await new Promise((r) => setTimeout(r, 4000));
+    await svc.from("messages").delete().eq("id", sent?.id ?? "");
+    await Promise.all(leave.map((f) => f()));
+    expect(heard).toEqual({ party: true });
+  });
   it("nobody can insert chat messages directly (server-only, after safety scan)", async () => {
     const { error } = await A.db.from("messages").insert({ deal_id: dealId, sender_id: A.id, body: "pay advance on UPI" });
     expect(error).not.toBeNull();

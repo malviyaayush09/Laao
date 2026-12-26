@@ -1,5 +1,6 @@
 /**
  * Everything that touches the live site. Reads only .env.live.local, never .env.local, so practice and live can't mix.
+ *   pnpm test-site:deploy <address>   publish the practice app as a test site (uses .env.local; the one exception)
  *   pnpm live:check    are the live settings complete and safe?
  *   pnpm live:db       create or update the live database (migrations and reference data; never sample data)
  *   pnpm live:deploy   check, build, make sure nothing from the practice project is inside, then publish to Cloudflare
@@ -43,7 +44,38 @@ function run(cmd: string, args: string[], env: Record<string, string> = {}): voi
 
 const filesIn = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? filesIn(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 
+/** Uploads the finished build with only the settings the app reads; the database password stays on this computer. */
+function publish(values: Record<string, string>): void {
+  const tmp = path.join(".cloudflare", "secrets.tmp.json");
+  writeFileSync(tmp, JSON.stringify(Object.fromEntries(SETTINGS.map((k) => [k, values[k] ?? ""]))));
+  try {
+    run("cf", ["deploy", "--prebuilt", "--secrets-file", tmp]);
+  } finally {
+    rmSync(tmp, { force: true });
+  }
+}
+
+function build(mode: string, values: Record<string, string>): (readonly [string, Buffer])[] {
+  run("vite", ["build", "--mode", mode], Object.fromEntries(Object.entries(values).filter(([k]) => k.startsWith("NEXT_PUBLIC_"))));
+  const files = filesIn(".cloudflare/output").map((f) => [f, readFileSync(f)] as const);
+  for (const k of ["SUPABASE_SERVICE_ROLE_KEY", "SMTP_PASS", "HANDOVER_CODE_SECRET", "CRON_SECRET"]) {
+    if (values[k] && files.some(([, body]) => body.includes(values[k] ?? ""))) throw new Error(`${k} ended up inside the build. Not publishing.`);
+  }
+  return files;
+}
+
 const cmd = process.argv[2];
+
+if (cmd === "test-site") {
+  // A public copy of the practice app, on the practice database. Usage: pnpm test-site:deploy https://laao-test.<you>.workers.dev
+  const site = process.argv[3] ?? "";
+  if (!/^https:\/\/laao-test\.[a-z0-9-]+\.workers\.dev$/.test(site)) throw new Error("Give the test address, like https://laao-test.yourname.workers.dev");
+  const values = { ...read(".env.local"), APP_ENV: "test", NEXT_PUBLIC_SITE_URL: site, FX_PROVIDER: "frankfurter", LINK_PREVIEW_PROVIDER: "live" };
+  build("test-site", values);
+  publish(values);
+  process.exit(0);
+}
+
 const problems = check();
 if (problems.length) {
   console.error(`Not ready. Fix these in ${FILE}:\n${problems.map((p) => `  - ${p}`).join("\n")}`);
@@ -54,22 +86,8 @@ console.log("Live settings look good.");
 if (cmd === "db") {
   run("tsx", ["scripts/db.ts", "push"], { LAAO_TARGET: "live", SUPABASE_DB_URL: live.SUPABASE_DB_URL ?? "", LAAO_LIVE_PROJECT_REF: refOf(live.NEXT_PUBLIC_SUPABASE_URL) });
 } else if (cmd === "deploy" || cmd === "build") {
-  run("vite", ["build", "--mode", "live"], Object.fromEntries(Object.entries(live).filter(([k]) => k.startsWith("NEXT_PUBLIC_"))));
-  const files = filesIn(".cloudflare/output").map((f) => [f, readFileSync(f)] as const);
-  const mixed = devRef ? files.filter(([, body]) => body.includes(devRef)) : [];
+  const mixed = devRef ? build("live", live).filter(([, body]) => body.includes(devRef)) : build("live", live).slice(0, 0);
   if (mixed.length) throw new Error(`The build contains the practice project in ${mixed[0]?.[0]}. Not publishing.`);
-  for (const k of ["SUPABASE_SERVICE_ROLE_KEY", "SMTP_PASS", "HANDOVER_CODE_SECRET", "CRON_SECRET"]) {
-    if (files.some(([, body]) => body.includes(live[k] ?? "\0"))) throw new Error(`${k} ended up inside the build. Not publishing.`);
-  }
   console.log("The build is clean: no practice data, no secrets.");
-  if (cmd === "deploy") {
-    // Only what the app reads is uploaded; the database password stays on this computer.
-    const tmp = path.join(".cloudflare", "secrets.tmp.json");
-    writeFileSync(tmp, JSON.stringify(Object.fromEntries(SETTINGS.map((k) => [k, live[k] ?? ""]))));
-    try {
-      run("cf", ["deploy", "--prebuilt", "--secrets-file", tmp]);
-    } finally {
-      rmSync(tmp, { force: true });
-    }
-  }
+  if (cmd === "deploy") publish(live);
 }
