@@ -14,6 +14,8 @@ export default defineConfig(({ mode }) => ({
     compatibilityDate: "2026-12-26",
     // Next to the database (Supabase Mumbai): every page makes several queries, so this matters more than being near the visitor.
     placement: { region: "aws:ap-south-1" },
+    // Test site only: records why a request failed. The live site keeps no request logs until the privacy text covers them.
+    observability: { enabled: mode !== "live", redactQueryString: true },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",

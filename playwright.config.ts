@@ -10,6 +10,7 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
+    actionTimeout: 45_000, // a click that can never land should say so, not hang
     baseURL: process.env.E2E_BASE_URL ?? `http://localhost:${port}`,
     viewport: { width: 390, height: 844 },
     trace: "retain-on-failure",

@@ -11,6 +11,7 @@ import {
   cancelDeal, enterHandoverCode, getHandoverCode, markTransit, rateDeal, receiptUrl, respondToOffer, uploadReceipt,
 } from "@/server/actions/deals";
 import { MAX_UPLOAD_MB, prepareUpload } from "@/lib/upload";
+import { settle } from "@/lib/settle";
 import type { DealEvent, DealStatus, Side } from "@/server/deals/machine";
 
 interface Props {
@@ -31,7 +32,7 @@ export function ReceiptButton({ dealId }: { dealId: string }) {
   const [pending, start] = useTransition();
   return (
     <Button variant="secondary" className="self-start" disabled={pending} onClick={() => start(async () => {
-      const r = await receiptUrl({ dealId });
+      const r = await settle(receiptUrl({ dealId }));
       if (r.ok && r.data) window.open(r.data.url, "_blank", "noopener");
     })}><ReceiptIcon width={20} height={20} />{t("viewReceipt")}</Button>
   );
@@ -145,7 +146,7 @@ export function DealActions(p: Props) {
             <p className="rounded-lg bg-surface-2 py-4 text-center text-3xl font-extrabold tabular-nums tracking-[0.12em]" data-testid="handover-code" aria-label={code.split("").join(" ")}>{code}</p>
           ) : (
             <Button variant="secondary" disabled={pending} onClick={() => start(async () => {
-              const r = await getHandoverCode({ dealId: p.dealId });
+              const r = await settle(getHandoverCode({ dealId: p.dealId }));
               if (r.ok) setCode(r.data.code); else setError(errText(r.error));
             })}>{t("showCode")}</Button>
           )}

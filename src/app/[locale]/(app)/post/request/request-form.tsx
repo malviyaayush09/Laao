@@ -9,6 +9,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { addDays, todayIst } from "@/lib/dates";
 import { formatInr, fromMinor } from "@/lib/money";
 import { useKeepTyped } from "@/lib/use-keep-typed";
+import { settle } from "@/lib/settle";
 import { createRequest, previewProductLink, type Quote, quoteRequest } from "@/server/actions/requests";
 
 interface Props {
@@ -45,7 +46,7 @@ export function RequestForm({ countries, currencies, cities, categories, default
   async function autofill(link: string) {
     if (!/^https?:\/\/\S+$/i.test(link)) return;
     setFetching(true);
-    const res = await previewProductLink({ url: link });
+    const res = await settle(previewProductLink({ url: link }));
     setFetching(false);
     if (!res.ok || !res.data) return;
     const p = res.data;
@@ -78,13 +79,13 @@ export function RequestForm({ countries, currencies, cities, categories, default
     setErrors({});
     setFormError(null);
     start(async () => {
-      const res = await createRequest({
+      const res = await settle(createRequest({
         title: v.title, productUrl: url || null, imageUrl, categorySlug: v.categorySlug, quantity: Number(v.quantity),
         price: Number(v.price), currency: v.currency, indiaPriceRupees: v.indiaPrice ? Number(v.indiaPrice) : null,
         rewardRupees: Number(v.reward), fromCountry: v.fromCountry === "ANY" ? null : v.fromCountry, deliverCityId: v.deliverCityId,
         neededBy: v.neededBy || null, estWeightKg: Number(v.weight), acceptsDuty: v.acceptsDuty, notes: v.notes,
         visibility: "public",
-      });
+      }));
       if (!res.ok) {
         setErrors(res.fields ?? {});
         setFormError(res.error === "prohibited" ? null : tc("error"));

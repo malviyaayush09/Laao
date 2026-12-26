@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
@@ -27,7 +27,8 @@ function replay(el: Control): void {
  */
 export function useKeepTyped<T extends HTMLElement>() {
   const ref = useRef<T>(null);
-  useEffect(() => {
+  // Layout effect, not effect: it runs in the same step that makes the form live. With a gap, a choice made inside it was undone.
+  useLayoutEffect(() => {
     ref.current?.querySelectorAll<Control>("input, textarea, select").forEach(replay);
   }, []);
   return ref;

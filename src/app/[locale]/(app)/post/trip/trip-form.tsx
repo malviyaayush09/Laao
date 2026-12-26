@@ -9,6 +9,7 @@ import { useRouter } from "@/i18n/navigation";
 import { addDays, todayIst } from "@/lib/dates";
 import { formatInr } from "@/lib/money";
 import { useKeepTyped } from "@/lib/use-keep-typed";
+import { settle } from "@/lib/settle";
 import { createTrip, earningsPreview } from "@/server/actions/trips";
 
 interface Props {
@@ -51,7 +52,7 @@ export function TripForm({ countries, origins, pickups, cities, categories, defa
     setErrors({});
     setFormError(null);
     start(async () => {
-      const res = await createTrip({
+      const res = await settle(createTrip({
         fromCountry, fromCityId: fromCityId && fromCityId !== OTHER ? fromCityId : null, fromCity: String(f.get("fromCity") ?? ""), acceptsPickups: f.get("acceptsPickups") === "on", toCityId, arrivalDate,
         departureDate: (f.get("departureDate") as string) || null,
         spareWeightKg: Number(f.get("spareWeightKg")), maxItemValueRupees: Number(f.get("maxItemValueRupees")),
@@ -59,7 +60,7 @@ export function TripForm({ countries, origins, pickups, cities, categories, defa
         passengerClass: (f.get("passengerClass") as "resident_or_indian_origin" | "foreign_tourist") ?? "resident_or_indian_origin",
         flightNumber: (f.get("flightNumber") as string) || null, note: (f.get("note") as string) || null,
         visibility: f.get("visibility") === "circles" ? "circles" : "public",
-      });
+      }));
       if (!res.ok) {
         setErrors(res.fields ?? {});
         setFormError(tc("error"));

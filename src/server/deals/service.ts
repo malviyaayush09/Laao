@@ -139,7 +139,7 @@ export async function notifyParties(deal: DealRow, event: NotificationEvent, act
   }
 }
 
-/** Lazy jobs: expire stale offers and auto-cancel unpurchased deals whenever a deal is read. */
+/** Lazy jobs, run whenever a deal is read: expire stale offers, auto-cancel unpurchased deals, finish deals both people have rated. */
 export async function settleDeal(deal: DealRow, now = new Date()): Promise<DealRow> {
   try {
     if (deal.status === "OFFERED" && deal.offer_expires_at && now >= new Date(deal.offer_expires_at)) {
@@ -147,6 +147,10 @@ export async function settleDeal(deal: DealRow, now = new Date()): Promise<DealR
     }
     if (deal.status === "ACCEPTED" && deal.purchase_deadline && purchaseOverdue(deal.purchase_deadline, todayIst(now))) {
       return await applyDealEvent({ dealId: deal.id, event: "auto_cancel", actor: "system", actorId: null, patch: { cancel_reason: "no_receipt_by_deadline" }, now });
+    }
+    if (deal.status === "DELIVERED" && (await bothRated(deal.id))) {
+      await revealRatings(deal.id);
+      return await applyDealEvent({ dealId: deal.id, event: "complete", actor: "system", actorId: null, now });
     }
     if (deal.status === "DELIVERED" && deal.delivered_at && now.getTime() - Date.parse(deal.delivered_at) >= 7 * 86_400_000) {
       await revealRatings(deal.id);

@@ -10,9 +10,11 @@ test.afterAll(() => removeTestUsers(created));
 
 const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", process.env.SUPABASE_SERVICE_ROLE_KEY ?? "", { auth: { persistSession: false } });
 const status = (p: Page, s: string) => expect(async () => { await p.reload(); await expect(p.getByTestId("deal-status")).toHaveText(s, { timeout: 3_000 }); }).toPass({ timeout: T });
+/** Presses a button and waits until the server has answered, as nobody leaves within a millisecond. */
+const press = (p: Page, name: string) => Promise.all([p.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname.startsWith("/deals/")), p.getByRole("button", { name, exact: true }).click()]);
 const rate = async (p: Page) => {
   await p.getByRole("radio", { name: "5", exact: true }).check({ force: true });
-  await p.getByRole("button", { name: "Submit rating", exact: true }).click();
+  await press(p, "Submit rating");
   await status(p, "Completed");
 };
 
@@ -111,7 +113,7 @@ test("one person can walk a pickup with Priya, from either side", async ({ brows
     const code = ((await p.getByTestId("handover-code").textContent({ timeout: T })) ?? "").trim();
     await p.goto(`${deal}/chat`);
     await p.locator("#msg").fill(code);
-    await p.getByRole("button", { name: "Send", exact: true }).click();
+    await press(p, "Send");
     await p.goto(deal);
     await status(p, "Delivered");
     await rate(p);

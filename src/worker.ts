@@ -14,7 +14,10 @@ type Ctx = Parameters<typeof handler.fetch>[2];
 
 const worker = {
   async fetch(request: Request, env: Env, ctx: Ctx): Promise<Response> {
-    const res = await handler.fetch(request, env as never, ctx);
+    const pending = Promise.resolve(handler.fetch(request, env as never, ctx));
+    // Cloudflare drops a request when the visitor leaves. Someone who taps "Submit" and closes the app still meant it, so let it finish.
+    if (request.method === "POST") ctx?.waitUntil(pending.then(() => undefined, () => undefined));
+    const res = await pending;
     if (env.APP_ENV === "live") return res;
     // Test copies stay out of search results.
     const copy = new Response(res.body, res);

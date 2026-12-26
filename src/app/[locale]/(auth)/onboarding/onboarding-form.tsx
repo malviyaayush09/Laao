@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/card";
 import { Checkbox, Field, Input, Select } from "@/components/ui/field";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useKeepTyped } from "@/lib/use-keep-typed";
+import { settle } from "@/lib/settle";
 import { completeOnboarding } from "@/server/actions/onboarding";
 
 export function OnboardingForm({ initialName, locale, cities }: { initialName: string; locale: "en" | "hi"; cities: { id: string; name: string }[] }) {
@@ -25,11 +26,12 @@ export function OnboardingForm({ initialName, locale, cities }: { initialName: s
 
   function finish(e: React.FormEvent) {
     e.preventDefault();
+    setError(null);
     start(async () => {
-      const res = await completeOnboarding(
+      const res = await settle(completeOnboarding(
         { displayName: name, homeCityId: city, locale: lang, consentAccount: consent as true, consentEmail: email, consentWhatsapp: wa },
         navigator.userAgent,
-      );
+      ));
       if (!res.ok) {
         setError(tc("error"));
         return;

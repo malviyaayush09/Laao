@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useKeepTyped } from "@/lib/use-keep-typed";
+import { settle } from "@/lib/settle";
 import { sendEmailCode, sendPhoneCode, verifyEmailCode, verifyPhoneCode } from "@/server/actions/auth";
 
 type Mode = "email" | "phone";
@@ -21,14 +22,15 @@ export function SignInForm({ phoneEnabled }: { phoneEnabled: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  const tc = useTranslations("common");
   const errorText = (code: string) =>
-    code === "rate_limited" ? t("tooMany") : code === "phone_disabled" ? t("phoneDisabled") : code === "invalid_code" || code === "invalid_input" ? t("invalidCode") : t("sendFailed");
+    code === "rate_limited" ? t("tooMany") : code === "network" ? tc("error") : code === "phone_disabled" ? t("phoneDisabled") : code === "invalid_code" || code === "invalid_input" ? t("invalidCode") : t("sendFailed");
 
   function send(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     start(async () => {
-      const res = mode === "email" ? await sendEmailCode({ email: target }) : await sendPhoneCode({ phone: target });
+      const res = mode === "email" ? await settle(sendEmailCode({ email: target })) : await settle(sendPhoneCode({ phone: target }));
       if (res.ok) setSent(true);
       else setError(errorText(res.error));
     });
@@ -38,7 +40,7 @@ export function SignInForm({ phoneEnabled }: { phoneEnabled: boolean }) {
     e.preventDefault();
     setError(null);
     start(async () => {
-      const res = mode === "email" ? await verifyEmailCode({ email: target, code }) : await verifyPhoneCode({ phone: target, code });
+      const res = mode === "email" ? await settle(verifyEmailCode({ email: target, code })) : await settle(verifyPhoneCode({ phone: target, code }));
       if (!res.ok) {
         setError(errorText(res.error));
         return;

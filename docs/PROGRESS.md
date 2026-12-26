@@ -134,6 +134,14 @@ The owner approved `docs/proposals/pickup-and-bring.md`, including its database 
 - Fixed on the way: a button tapped before the page's JavaScript arrived did nothing, seen on the test site with Accept and Join circle.
   `src/lib/early-tap.ts` now holds the tap and repeats it once.
 - `pnpm practice` plays both sides of a pickup and prints an invite link to its practice circle.
+- **The free Cloudflare plan is not enough for the public.** Measured on the test site: 824 of 1,014 requests used more than the plan's 10 ms
+  of processing (median 16 ms, slowest 323 ms), and 9 were stopped with `exceededCpu`. People see a 503 page. The live site needs Workers Paid.
+- Fixed on the way: a request that fails before reaching the app shows a message instead of replacing the page; a tap still counts if the
+  person leaves straight away; a deal both people have rated completes even if that step was cut off; a form choice made at the moment
+  the page became ready was undone.
+- The test site now keeps Cloudflare request logs, which include visitors' IP addresses. The live site doesn't.
+- Publishing reloads pages that are open at that moment (vinext does this when versions differ). Publish at quiet times.
+- Known risk: Cloudflare's filter can wrongly block a photo upload. Seen once; see `docs/BACKLOG.md`.
 - Not done: creating a circle still needs an admin account, so ordinary users depend on invite links. Hindi text needs a native check.
 - The test site has no scheduled jobs, so the 7-day erasure doesn't run there. Use made-up addresses on it.
 

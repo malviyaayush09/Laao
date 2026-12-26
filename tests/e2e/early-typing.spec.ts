@@ -42,3 +42,14 @@ test("a button tapped before the page is interactive still works", async ({ page
     if (circle) await db.from("circles").delete().eq("id", circle.id as string);
   }
 });
+
+// An overloaded server or a lost signal shows a message on the form; it doesn't replace the page.
+test("a failed request leaves the form usable", async ({ page }) => {
+  await page.goto("/sign-in");
+  await page.route("**/sign-in", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 503, contentType: "text/html", body: "busy" }) : route.continue()));
+  await page.locator("#email").fill("busy@laao.test");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await expect(page.getByText("Something went wrong. Please try again.")).toBeVisible();
+  await expect(page.locator("#email")).toHaveValue("busy@laao.test");
+  await expect(page.getByRole("button", { name: "Send code" })).toBeEnabled();
+});

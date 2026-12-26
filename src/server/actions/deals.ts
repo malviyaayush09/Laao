@@ -7,7 +7,7 @@ import { MAX_UPLOAD_BYTES } from "@/lib/upload";
 import { ActionError, actionViewer } from "@/server/auth";
 import { serviceClient } from "@/server/db/clients";
 import {
-  applyDealEvent, counterOffer, dealTitle, loadDeal, offerExpiry, revealHandoverCode, revealRatings, sideOf, submitHandoverCode,
+  applyDealEvent, counterOffer, dealTitle, loadDeal, offerExpiry, revealHandoverCode, settleDeal, sideOf, submitHandoverCode,
 } from "@/server/deals/service";
 import { notify } from "@/server/notifications/dispatch";
 import { loadFees } from "@/server/pricingData";
@@ -213,11 +213,7 @@ export async function rateDeal(input: { dealId: string; stars: number; tags: str
       if (error.code === "23505") return fail("already_rated");
       throw error;
     }
-    const { count } = await db.from("ratings").select("id", { count: "exact", head: true }).eq("deal_id", deal.id);
-    if ((count ?? 0) >= 2) {
-      await revealRatings(deal.id);
-      await applyDealEvent({ dealId: deal.id, event: "complete", actor: "system", actorId: null });
-    }
+    await settleDeal(deal); // completes the deal once both have rated
     refresh(deal.id);
     return ok(null);
   } catch (e) {

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { useRouter } from "@/i18n/navigation";
+import { settle } from "@/lib/settle";
 import { makeOffer } from "@/server/actions/deals";
 
 export function OfferForm({ tripId, requestId, defaultRupees, cta, warning }: { tripId: string; requestId: string; defaultRupees: number; cta: string; warning?: string }) {
@@ -26,7 +27,7 @@ export function OfferForm({ tripId, requestId, defaultRupees, cta, warning }: { 
         e.preventDefault();
         setError(null);
         start(async () => {
-          const res = await makeOffer({ tripId, requestId, rewardRupees: Number(reward), message: message || undefined });
+          const res = await settle(makeOffer({ tripId, requestId, rewardRupees: Number(reward), message: message || undefined }));
           if (!res.ok) { setError(res.error === "already_offered" ? tc("error") : tc("error")); return; }
           router.push(`/deals/${res.data.dealId}`);
         });
