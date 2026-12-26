@@ -2,6 +2,16 @@ import { randomUUID } from "node:crypto";
 import nodemailer from "nodemailer";
 import type { EmailProvider, OutboxWriter } from "./types";
 
+/** ".test", ".example", ".invalid" and ".localhost" are reserved (RFC 2606) and can never receive mail. */
+export function isReservedAddress(address: string): boolean {
+  return /[@.](test|example|invalid|localhost)$/i.test(address.trim());
+}
+
+/** Sends real mail, but keeps mail for reserved test addresses (sample and practice users) in the outbox instead of bouncing it. */
+export function keepTestMailLocal(live: EmailProvider, local: EmailProvider): EmailProvider {
+  return { send: (msg) => (isReservedAddress(msg.to) ? local : live).send(msg) };
+}
+
 /** Mock: writes the email to the dev outbox (and the console) instead of sending it. */
 export function mockEmail(outbox: OutboxWriter): EmailProvider {
   return {

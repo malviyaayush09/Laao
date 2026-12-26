@@ -60,6 +60,7 @@ select id, 'admin' from auth.users where email = 'you@example.com';
 | `pnpm db:check` | Applies the migrations to an in-memory Postgres (PGlite) and regenerates `src/server/db/types.ts`. No network needed |
 | `pnpm db:push` / `pnpm db:reset` / `pnpm db:types` | Apply pending migrations and the seed / wipe and re-apply (asks you to confirm) / regenerate types from the live schema |
 | `pnpm seed:sample [--clear]` | Add or remove the SAMPLE data |
+| `pnpm practice [--clear]` | Practice partner: "Priya" answers your offers so one person can walk a deal from start to finish. Needs a USA to Bengaluru trip |
 | `pnpm cron [job…]` | Run the scheduled jobs against the running app: `sweep-deals`, `purchase-reminders`, `rematch`, `saved-searches`, `fx-refresh` |
 
 ## Layout

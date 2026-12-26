@@ -2,7 +2,7 @@ import "server-only";
 import { serverEnv } from "@/server/env";
 import { serviceClient } from "@/server/db/clients";
 import { liveLinkPreview, mockLinkPreview } from "@/server/linkPreview/fetcher";
-import { mockEmail, smtpEmail } from "./email";
+import { keepTestMailLocal, mockEmail, smtpEmail } from "./email";
 import { frankfurterFx, mockFx } from "./fx";
 import { mockPush, vapidPush } from "./push";
 import type { EmailProvider, FxProvider, LinkPreviewProvider, OutboxWriter, PushProvider, WhatsAppProvider } from "./types";
@@ -30,7 +30,8 @@ export function fx(): FxProvider {
 export function email(): EmailProvider {
   const env = serverEnv();
   if (env.EMAIL_PROVIDER === "smtp" && env.SMTP_HOST) {
-    return smtpEmail({ host: env.SMTP_HOST, port: env.SMTP_PORT ?? 587, user: env.SMTP_USER, pass: env.SMTP_PASS, from: env.EMAIL_FROM });
+    const live = smtpEmail({ host: env.SMTP_HOST, port: env.SMTP_PORT ?? 587, user: env.SMTP_USER, pass: env.SMTP_PASS, from: env.EMAIL_FROM });
+    return keepTestMailLocal(live, mockEmail(outbox));
   }
   return mockEmail(outbox);
 }

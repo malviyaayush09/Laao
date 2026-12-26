@@ -23,6 +23,7 @@
     "db:types": "tsx scripts/db.ts types",
     "db:check": "tsx scripts/check-migrations.ts --types",
     "seed:sample": "tsx scripts/seed-sample.ts",
+    "practice": "tsx scripts/practice-partner.ts",
     "cron": "tsx scripts/run-cron.ts",
     "maps": "tsx scripts/build-maps.ts",
     "icons": "tsx scripts/build-icons.ts"
