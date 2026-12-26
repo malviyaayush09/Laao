@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { actionViewer, getViewer } from "@/server/auth";
 import { serviceClient, userClient } from "@/server/db/clients";
+import { rematch } from "@/server/matching/service";
 import { PREF_GROUPS, CHANNELS } from "@/server/notifications/events";
 import { POLICY_VERSION } from "@/server/reference";
 import { recomputeTrust } from "@/server/trust/recompute";
@@ -53,6 +54,12 @@ export async function joinCircle(input: { code: string }): Promise<ActionResult<
     if (!circle || !circle.is_active) return fail("invalid_invite");
     await db.from("circle_members").upsert({ circle_id: circle.id, user_id: viewer.id, joined_via: "invite" }, { onConflict: "circle_id,user_id", ignoreDuplicates: true });
     await recomputeTrust(viewer.id);
+    // Circle-only posts are visible now, so what they've already posted may have new matches.
+    const [{ data: trips }, { data: requests }] = await Promise.all([
+      db.from("trips").select("id").eq("traveller_id", viewer.id).eq("status", "open").limit(10),
+      db.from("requests").select("id").eq("requester_id", viewer.id).eq("status", "open").limit(10),
+    ]);
+    await Promise.all([...(trips ?? []).map((x) => rematch({ tripId: x.id })), ...(requests ?? []).map((x) => rematch({ requestId: x.id }))]);
     revalidatePath("/[locale]", "layout");
     return ok({ circleId: circle.id });
   } catch (e) {
@@ -224,6 +231,10 @@ export async function deleteAccount(input: { confirm: string }): Promise<ActionR
       const { data: imgs } = await db.from("messages").select("image_path").in("deal_id", ids).not("image_path", "is", null);
       if (imgs?.length) await db.storage.from("chat-images").remove(imgs.map((i) => i.image_path as string));
       await db.from("messages").delete().in("deal_id", ids);
+      const { data: pickups } = await db.from("deal_pickups").select("photo_paths").in("deal_id", ids);
+      const photos = (pickups ?? []).flatMap((p) => p.photo_paths);
+      if (photos.length) await db.storage.from("pickup-photos").remove(photos);
+      await db.from("deal_pickups").delete().in("deal_id", ids);
     }
     await db.from("trips").update({ status: "cancelled" }).eq("traveller_id", viewer.id).eq("status", "open");
     await db.from("requests").update({ status: "cancelled" }).eq("requester_id", viewer.id).eq("status", "open");

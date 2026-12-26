@@ -122,6 +122,19 @@ The owner chose Cloudflare Workers over Vercel (stack change approved). Built wi
   attached, so RLS withheld every message. Fixed; messages now arrive in 0.2–0.5 s on the test site, with a test in `tests/rls`.
 - Not checked: link autofill with real shops from Workers, Lighthouse on the deployed site, heavier traffic on the free plan.
 
+### Pick up and bring (26 Dec 2026, branch `pickup`)
+
+The owner approved `docs/proposals/pickup-and-bring.md`, including its database change (migration 0013).
+- Collect something already bought from a person abroad: circle-only, up to ₹25,000 and 5 items, no medicine, food, cosmetics or liquids.
+- The traveller opens it, ticks four checks, adds 2 photos and enters a code from the giver. They can refuse at the door or give it back,
+  and neither affects their trust score. The giver's details are erased 7 days after the deal ends.
+- **Off unless `PICKUPS_ENABLED=true`.** On for the practice app and the test site. Keep it off on the live site until a lawyer answers
+  `docs/LEGAL_TODO.md` #13.
+- Fixed on the way: joining a circle now re-checks the matches of trips and requests already posted.
+- `pnpm practice` plays both sides of a pickup and prints an invite link to its practice circle.
+- Not done: creating a circle still needs an admin account, so ordinary users depend on invite links. Hindi text needs a native check.
+- The test site has no scheduled jobs, so the 7-day erasure doesn't run there. Use made-up addresses on it.
+
 ## Phase 2 — Trust and money
 
 - [ ] Razorpay Route behind PaymentProvider: order, held transfer, release, reverse, refund

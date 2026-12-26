@@ -1,6 +1,7 @@
 # Proposal: Pick up and bring
 
-Status: **waiting for the owner's approval.** Nothing here is built. It changes the database, so it needs a yes first (CLAUDE.md).
+Status: **approved and built on 26 Dec 2026**, behind `PICKUPS_ENABLED`. Off on the live site until `LEGAL_TODO.md` #13 is answered.
+Added to the design while building: `deals.kind`, so a deal keeps its type even if its request is deleted.
 
 ## The idea
 

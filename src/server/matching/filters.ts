@@ -2,7 +2,8 @@
  * Hard filters. Each is a pure function returning true when the pair may match.
  * A trip/request pair is a candidate only when every filter passes.
  */
-import { compareDates, type IsoDate } from "@/lib/dates";
+import { addDays, compareDates, diffDays, type IsoDate } from "@/lib/dates";
+import { PICKUP_MIN_DAYS } from "@/server/pickup/rules";
 import type { RequestForMatch, TripForMatch } from "@/server/domain/types";
 
 export interface FilterContext {
@@ -13,6 +14,7 @@ export interface FilterContext {
 
 export type FilterKey =
   | "corridor"
+  | "pickup"
   | "destination"
   | "deadline"
   | "trip_in_future"
@@ -29,6 +31,17 @@ export type FilterKey =
 /** Origin country matches, or the request accepts Any country. */
 export function corridorOk(t: TripForMatch, r: RequestForMatch): boolean {
   return r.fromCountry === null || r.fromCountry.toUpperCase() === t.fromCountry.toUpperCase();
+}
+
+/**
+ * An already-bought item has to be collected in person: the traveller leaves from that city, has offered to do pickups,
+ * shares a circle with the shopper, and still has time to go there.
+ */
+export function pickupOk(t: TripForMatch, r: RequestForMatch, ctx: FilterContext): boolean {
+  if (r.kind !== "pickup") return true;
+  if (!t.acceptsPickups || t.fromMetroId === null || t.fromMetroId !== r.pickupMetroId) return false;
+  if (!ctx.sharesCircle(t.travellerId, r.requesterId)) return false;
+  return diffDays(ctx.today, t.departureDate ?? addDays(t.arrivalDate, -1)) >= PICKUP_MIN_DAYS;
 }
 
 /** Destination is the same metro (aliases are normalised to a metro id when posting). */
@@ -109,6 +122,7 @@ export function firstFailure(t: TripForMatch, r: RequestForMatch, ctx: FilterCon
   if (!visibilityOk(t, r, ctx)) return "visibility";
   if (!notProhibitedOk(r)) return "prohibited";
   if (!corridorOk(t, r)) return "corridor";
+  if (!pickupOk(t, r, ctx)) return "pickup";
   if (!destinationOk(t, r)) return "destination";
   if (!tripInFutureOk(t, ctx)) return "trip_in_future";
   if (!deadlineOk(t, r)) return "deadline";

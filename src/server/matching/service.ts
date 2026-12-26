@@ -42,7 +42,8 @@ export async function toTripsForMatch(db: Db, trips: Tables<"trips">[], metros: 
       committedValue += d.item_value_paise;
     }
     return {
-      id: t.id, travellerId: t.traveller_id ?? "", fromCountry: t.from_country, toMetroId: metros.get(t.to_city_id) ?? t.to_city_id,
+      id: t.id, travellerId: t.traveller_id ?? "", fromCountry: t.from_country, fromMetroId: t.from_city_id ? (metros.get(t.from_city_id) ?? t.from_city_id) : null, acceptsPickups: t.accepts_pickups,
+      departureDate: t.departure_date, toMetroId: metros.get(t.to_city_id) ?? t.to_city_id,
       arrivalDate: t.arrival_date, spareWeightKg: Number(t.spare_weight_kg), committedWeightKg: committedWeight,
       maxItemValuePaise: t.max_item_value_paise, categories: t.categories, allowancePaise: allowance[t.passenger_class] ?? 0,
       committedValuePaise: committedValue, laptopSlotFree: !laptopUsed, handoverOptions: t.handover_options as TripForMatch["handoverOptions"],
@@ -53,7 +54,8 @@ export async function toTripsForMatch(db: Db, trips: Tables<"trips">[], metros: 
 
 export function toRequestForMatch(r: Tables<"requests">, metros: Map<string, string>): RequestForMatch {
   return {
-    id: r.id, requesterId: r.requester_id ?? "", fromCountry: r.from_country, deliverMetroId: metros.get(r.deliver_city_id) ?? r.deliver_city_id,
+    id: r.id, requesterId: r.requester_id ?? "", fromCountry: r.from_country, kind: r.kind as RequestForMatch["kind"],
+    pickupMetroId: r.pickup_city_id ? (metros.get(r.pickup_city_id) ?? r.pickup_city_id) : null, deliverMetroId: metros.get(r.deliver_city_id) ?? r.deliver_city_id,
     neededBy: r.needed_by, estWeightKg: Number(r.est_weight_kg), quantity: r.quantity, itemValuePaise: r.price_inr_paise,
     rewardPaise: r.reward_paise, acceptsDuty: r.accepts_duty, restrictedLevel: r.restricted_level, categorySlug: r.category_slug,
     visibility: r.visibility, status: r.status,

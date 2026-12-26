@@ -19,7 +19,7 @@ export function AllowanceMeter({ meter, sourceUrl }: { meter: Meter; sourceUrl: 
       <p className="text-sm text-muted">{t("used", { used: formatInr(meter.usedPaise), total: formatInr(meter.allowancePaise) })}. {meter.laptopSlotUsed ? t("laptop") : t("laptopFree")}.</p>
       <p className="text-xs text-muted">
         {t("warning")} {tc("notLegalAdvice")} {tc("needsVerification")}.{" "}
-        {sourceUrl ? <a href={sourceUrl} className="underline" target="_blank" rel="noreferrer">{tc("source")}</a> : null}
+        {sourceUrl ? <a href={sourceUrl} className="inline-flex min-h-6 items-center underline" target="_blank" rel="noreferrer">{tc("source")}</a> : null}
       </p>
     </section>
   );

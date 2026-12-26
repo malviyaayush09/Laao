@@ -5,6 +5,7 @@ import { EmptyState, MatchReasons, SampleBadge, TripCard } from "@/components/la
 import { LandedCostCard } from "@/components/laao/landed-cost-card";
 import { OfferForm } from "@/components/laao/offer-form";
 import { Facts } from "@/components/laao/facts";
+import { ItemList } from "@/components/laao/item-list";
 import { LinkIcon } from "@/components/laao/icons";
 import { RouteStrip } from "@/components/laao/route-strip";
 import { Alert, Badge, Card } from "@/components/ui/card";
@@ -36,7 +37,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const db = await userClient();
   const { data: req } = await db.from("requests").select("*").eq("id", id).maybeSingle();
   if (!req) notFound();
-  const [t, trow, tc, tcat, tr, ttrip, ref] = await Promise.all([getTranslations("request"), getTranslations("row"), getTranslations("common"), getTranslations("categories"), getTranslations("restricted"), getTranslations("trip"), getReference()]);
+  const [t, tp, trow, tc, tcat, tr, ttrip, ref] = await Promise.all([getTranslations("request"), getTranslations("pickup"), getTranslations("row"), getTranslations("common"), getTranslations("categories"), getTranslations("restricted"), getTranslations("trip"), getReference()]);
   const mine = req.requester_id === viewer.id;
   const [people, fees, duty, allowance] = await Promise.all([profilesById([req.requester_id]), loadFees(), loadDuty(req.category_slug), residentAllowancePaise()]);
   const owner = req.requester_id ? people.get(req.requester_id) : undefined;
@@ -46,6 +47,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     itemPaise: req.price_inr_paise, rewardPaise: req.reward_paise, indiaPricePaise: req.india_price_paise, allowanceLeftPaise: allowance,
     acceptsDuty: req.accepts_duty, duty, fees,
   });
+  const pickupCity = req.pickup_city_id ? ref.cityById.get(req.pickup_city_id)?.name ?? null : null;
+  const { data: items } = pickupCity ? await db.from("request_items").select("*").eq("request_id", req.id).order("position") : { data: [] };
   const matches = await myMatches({ requestId: req.id });
   const tripPeople = await profilesById(matches.map((m) => m.trip.traveller_id));
   const myTripMatches = !mine ? matches.filter((m) => m.trip.traveller_id === viewer.id && (!sp.trip || m.trip.id === sp.trip)) : [];
@@ -53,7 +56,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-5">
-        {req.from_country ? <RouteStrip fromCountry={req.from_country} fromCity={from} metroId={metroOf(req.deliver_city_id, ref.cityById)} toName={city} /> : null}
+        {req.from_country ? <RouteStrip fromCountry={req.from_country} fromCity={pickupCity ?? from} metroId={metroOf(req.deliver_city_id, ref.cityById)} toName={city} /> : null}
         {sp.posted ? <Alert tone="ok">{t("posted")}</Alert> : null}
         <header>
           <h1 className="text-xl">{req.title}</h1>
@@ -66,12 +69,12 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         </header>
         <Facts items={[
           [t("rewardLine"), <span key="r" className="text-lg font-extrabold">{formatInr(req.reward_paise)}</span>],
-          [t("price"), formatForeign(req.price_minor, req.price_currency)],
+          pickupCity ? [tp("pickUpIn"), pickupCity] : [t("price"), formatForeign(req.price_minor, req.price_currency)],
           req.from_country ? null : [t("fromCountry"), from],
           [t("factNeeded"), req.needed_by ? formatDay(req.needed_by) : t("noDeadline")],
           [t("deliverTo"), city],
           [t("category"), tcat(req.category_slug as never)],
-          [t("quantity"), `${req.quantity} (${tc("kg", { value: Math.round(Number(req.est_weight_kg) * req.quantity * 100) / 100 })})`],
+          pickupCity ? [tp("weight"), tc("kg", { value: Number(req.est_weight_kg) })] : [t("quantity"), `${req.quantity} (${tc("kg", { value: Math.round(Number(req.est_weight_kg) * req.quantity * 100) / 100 })})`],
         ]} />
         {req.notes ? <p className="text-sm">{req.notes}</p> : null}
         {req.product_url ? (
@@ -83,7 +86,13 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           <Alert>{t("restricted", { reason: req.restricted_reason.split(",").map((k) => tr(k as never)).join("; ") })}</Alert>
         ) : null}
       </div>
-      <LandedCostCard cost={cost} forOther={!mine} />
+      {pickupCity ? (
+        <section className="flex flex-col gap-2" aria-labelledby="in-h">
+          <h2 id="in-h" className="text-lg">{tp("insideTitle")}</h2>
+          <ItemList items={(items ?? []).map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, valuePaise: i.value_paise }))} totalLabel={tp("declared")} />
+          <p className="text-sm text-muted">{tp("insideHint")}</p>
+        </section>
+      ) : <LandedCostCard cost={cost} forOther={!mine} />}
 
       {mine ? (
         <section className="flex flex-col" aria-labelledby="m-h">

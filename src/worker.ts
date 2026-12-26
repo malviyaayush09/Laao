@@ -6,7 +6,7 @@ export const SCHEDULE: Record<string, string[]> = {
   "*/30 * * * *": ["sweep-deals"],
   "0 */3 * * *": ["saved-searches"],
   "30 3 * * *": ["fx-refresh", "purchase-reminders"], // 09:00 IST
-  "30 20 * * *": ["rematch"], // 02:00 IST
+  "30 20 * * *": ["rematch", "erase-pickup-details"], // 02:00 IST
 };
 
 type Env = Record<string, unknown> & { APP_ENV?: string; CRON_SECRET?: string; NEXT_PUBLIC_SITE_URL?: string };

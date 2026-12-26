@@ -25,6 +25,12 @@ export const LEGAL: Record<Exclude<LegalSlug, "prohibited-items" | "customs">, L
   safety: [
     { heading: "Before you meet", body: ["Agree on a public, well-lit place — airport arrivals halls and busy cafés work well.", "Keep all conversation in Laao chat so we can help if something goes wrong."] },
     { heading: "At handover", body: ["Shoppers: check the item first. Share your 6-digit handover code only when the item is in your hands.", "Travellers: enter the code in the app before you leave. Pay-on-handover means the shopper pays you then."] },
+    { heading: "Carrying something that’s already bought", body: [
+      "You answer for everything in your bag, whoever it belongs to. Open the item and look inside before you take it. Never carry anything sealed, taped or gift-wrapped.",
+      "Compare it with the list in the deal. If there is anything extra, or anything you don’t recognise, leave it there.",
+      "You can refuse at the door for any reason, and it never affects your trust score. If you feel pressured, refuse and report it.",
+      "Shoppers: list everything, and tell the person handing it over that the traveller will open it and take photos.",
+    ] },
     { heading: "Red flags", body: ["Anyone asking for an advance payment, a payment to a friend's account, or a 'token amount' outside Laao.", "Payment links that look almost like a real brand.", "Pressure to move to another app before the deal is accepted.", "Report and block from inside the chat."] },
   ],
   payments: [

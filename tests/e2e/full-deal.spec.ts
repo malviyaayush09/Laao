@@ -45,7 +45,7 @@ test("two users complete a deal end to end", async ({ browser }) => {
 
   await a.goto("/post/trip");
   await a.locator("#fromCountry").selectOption("US");
-  await a.locator("#fromCity").fill("San Francisco (SFO)");
+  await a.locator("#fromCityId").selectOption("san-francisco");
   await a.locator("#toCityId").selectOption("bengaluru");
   await a.locator("#arrivalDate").fill(istDate(10));
   await a.locator("#spareWeightKg").fill("3");

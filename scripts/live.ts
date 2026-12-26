@@ -47,7 +47,7 @@ const filesIn = (dir: string): string[] => readdirSync(dir, { withFileTypes: tru
 /** Uploads the finished build with only the settings the app reads; the database password stays on this computer. */
 function publish(values: Record<string, string>): void {
   const tmp = path.join(".cloudflare", "secrets.tmp.json");
-  writeFileSync(tmp, JSON.stringify(Object.fromEntries(SETTINGS.map((k) => [k, values[k] ?? ""]))));
+  writeFileSync(tmp, JSON.stringify(Object.fromEntries(SETTINGS.map((k) => [k, values[k] ?? (k === "PICKUPS_ENABLED" ? "false" : "")]))));
   try {
     run("cf", ["deploy", "--prebuilt", "--secrets-file", tmp]);
   } finally {
@@ -70,7 +70,7 @@ if (cmd === "test-site") {
   // A public copy of the practice app, on the practice database. Usage: pnpm test-site:deploy https://laao-test.<you>.workers.dev
   const site = process.argv[3] ?? "";
   if (!/^https:\/\/laao-test\.[a-z0-9-]+\.workers\.dev$/.test(site)) throw new Error("Give the test address, like https://laao-test.yourname.workers.dev");
-  const values = { ...read(".env.local"), APP_ENV: "test", NEXT_PUBLIC_SITE_URL: site, FX_PROVIDER: "frankfurter", LINK_PREVIEW_PROVIDER: "live" };
+  const values = { ...read(".env.local"), APP_ENV: "test", NEXT_PUBLIC_SITE_URL: site, FX_PROVIDER: "frankfurter", LINK_PREVIEW_PROVIDER: "live", PICKUPS_ENABLED: "true" };
   build("test-site", values);
   publish(values);
   process.exit(0);

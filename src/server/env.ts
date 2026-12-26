@@ -18,6 +18,8 @@ const schema = z.object({
   FX_PROVIDER: z.enum(["mock", "frankfurter"]).default("mock"),
   FX_API_URL: z.string().url().default("https://api.frankfurter.dev/v1"),
   WHATSAPP_PROVIDER: z.enum(["mock"]).default("mock"),
+  /** Pick up and bring. Off until a lawyer has answered LEGAL_TODO #13. */
+  PICKUPS_ENABLED: z.enum(["true", "false"]).default("false"),
   LINK_PREVIEW_PROVIDER: z.enum(["mock", "live"]).default("mock"),
   NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),

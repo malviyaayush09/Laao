@@ -6,12 +6,12 @@ import {
 
 const now = new Date("2027-01-05T10:00:00Z");
 const deal = (o: Partial<DealSnapshot> = {}): DealSnapshot => ({
-  status: "OFFERED", latestOfferBy: "traveller", counterRounds: 0,
+  kind: "buy", returnRequested: false, status: "OFFERED", latestOfferBy: "traveller", counterRounds: 0,
   offerExpiresAt: new Date("2027-01-06T10:00:00Z"), deliveredAt: null, bothRated: false, paid: false, ...o,
 });
 
 const ALL_EVENTS: DealEvent[] = [
-  "counter", "accept", "decline", "withdraw", "expire", "cancel", "auto_cancel", "purchase", "depart", "land",
+  "counter", "accept", "decline", "withdraw", "expire", "cancel", "auto_cancel", "purchase", "collect", "refuse_item", "confirm_return", "depart", "land",
   "deliver", "complete", "auto_complete", "dispute", "resolve_release", "resolve_refund", "refund",
 ];
 
@@ -105,6 +105,33 @@ describe("fulfilment", () => {
     expect(r.ok && r.effects).toContain("release_allowance");
     expect(transition(deal({ status: "ACCEPTED" }), "auto_cancel", "system", now).ok).toBe(true);
     expect(transition(deal({ status: "PURCHASED" }), "cancel", "requester", now).ok).toBe(false);
+  });
+});
+
+describe("pick up and bring", () => {
+  const p = (o: Partial<DealSnapshot> = {}) => deal({ kind: "pickup", status: "ACCEPTED", ...o });
+  it("is collected, not bought, and only by the traveller", () => {
+    expect(transition(p(), "collect", "traveller", now)).toMatchObject({ ok: true, to: "PURCHASED" });
+    expect(transition(p(), "collect", "requester", now)).toEqual({ ok: false, error: "wrong_actor" });
+    expect(transition(p(), "purchase", "traveller", now)).toEqual({ ok: false, error: "not_allowed" });
+  });
+  it("pickup events don't exist for ordinary deals", () => {
+    for (const e of ["collect", "refuse_item"] as const) expect(transition(deal({ status: "ACCEPTED" }), e, "traveller", now)).toEqual({ ok: false, error: "not_allowed" });
+    expect(transition(deal({ status: "PURCHASED", returnRequested: true }), "confirm_return", "requester", now)).toEqual({ ok: false, error: "not_allowed" });
+  });
+  it("refusing at the door reopens the request and never penalises", () => {
+    const r = transition(p(), "refuse_item", "traveller", now);
+    expect(r).toMatchObject({ ok: true, to: "CANCELLED" });
+    expect(r.ok && r.effects).toEqual(expect.arrayContaining(["reopen_request", "release_allowance"]));
+    expect(r.ok && r.effects).not.toContain("penalise_canceller");
+    const cancel = transition(p(), "cancel", "traveller", now);
+    expect(cancel.ok && cancel.effects).toContain("penalise_canceller");
+  });
+  it("closes a give-back only when asked for, and only when the shopper confirms", () => {
+    const held = p({ status: "PURCHASED" });
+    expect(transition(held, "confirm_return", "requester", now)).toEqual({ ok: false, error: "not_ready" });
+    expect(transition({ ...held, returnRequested: true }, "confirm_return", "traveller", now)).toEqual({ ok: false, error: "wrong_actor" });
+    expect(transition({ ...held, returnRequested: true }, "confirm_return", "requester", now)).toMatchObject({ ok: true, to: "CANCELLED" });
   });
 });
 

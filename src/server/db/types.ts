@@ -373,6 +373,51 @@ export type Database = {
         }
         Relationships: []
       }
+      deal_pickups: {
+        Row: {
+          deal_id: string
+          giver_name: string | null
+          giver_phone_e164: string | null
+          address: string | null
+          code_nonce: string
+          attempts: number
+          locked_until: string | null
+          checklist: Json | null
+          photo_paths: string[]
+          collected_at: string | null
+          return_requested_at: string | null
+          created_at: string
+        }
+        Insert: {
+          deal_id: string
+          giver_name?: string | null
+          giver_phone_e164?: string | null
+          address?: string | null
+          code_nonce: string
+          attempts?: number
+          locked_until?: string | null
+          checklist?: Json | null
+          photo_paths?: string[]
+          collected_at?: string | null
+          return_requested_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          deal_id?: string
+          giver_name?: string | null
+          giver_phone_e164?: string | null
+          address?: string | null
+          code_nonce?: string
+          attempts?: number
+          locked_until?: string | null
+          checklist?: Json | null
+          photo_paths?: string[]
+          collected_at?: string | null
+          return_requested_at?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       deal_transitions: {
         Row: {
           from_status: Database["public"]["Enums"]["deal_status"]
@@ -419,6 +464,7 @@ export type Database = {
           counter_rounds: number
           created_at: string
           updated_at: string
+          kind: string
         }
         Insert: {
           id?: string
@@ -447,6 +493,7 @@ export type Database = {
           counter_rounds?: number
           created_at?: string
           updated_at?: string
+          kind?: string
         }
         Update: {
           id?: string
@@ -475,6 +522,7 @@ export type Database = {
           counter_rounds?: number
           created_at?: string
           updated_at?: string
+          kind?: string
         }
         Relationships: []
       }
@@ -1084,6 +1132,33 @@ export type Database = {
         }
         Relationships: []
       }
+      request_items: {
+        Row: {
+          id: string
+          request_id: string
+          position: number
+          name: string
+          quantity: number
+          value_paise: number
+        }
+        Insert: {
+          id?: string
+          request_id: string
+          position?: number
+          name: string
+          quantity: number
+          value_paise: number
+        }
+        Update: {
+          id?: string
+          request_id?: string
+          position?: number
+          name?: string
+          quantity?: number
+          value_paise?: number
+        }
+        Relationships: []
+      }
       request_photos: {
         Row: {
           id: string
@@ -1133,6 +1208,8 @@ export type Database = {
           is_sample: boolean
           created_at: string
           updated_at: string
+          kind: string
+          pickup_city_id: string | null
         }
         Insert: {
           id?: string
@@ -1161,6 +1238,8 @@ export type Database = {
           is_sample?: boolean
           created_at?: string
           updated_at?: string
+          kind?: string
+          pickup_city_id?: string | null
         }
         Update: {
           id?: string
@@ -1189,6 +1268,8 @@ export type Database = {
           is_sample?: boolean
           created_at?: string
           updated_at?: string
+          kind?: string
+          pickup_city_id?: string | null
         }
         Relationships: []
       }
@@ -1284,6 +1365,8 @@ export type Database = {
           is_sample: boolean
           created_at: string
           updated_at: string
+          from_city_id: string | null
+          accepts_pickups: boolean
         }
         Insert: {
           id?: string
@@ -1307,6 +1390,8 @@ export type Database = {
           is_sample?: boolean
           created_at?: string
           updated_at?: string
+          from_city_id?: string | null
+          accepts_pickups?: boolean
         }
         Update: {
           id?: string
@@ -1330,6 +1415,8 @@ export type Database = {
           is_sample?: boolean
           created_at?: string
           updated_at?: string
+          from_city_id?: string | null
+          accepts_pickups?: boolean
         }
         Relationships: []
       }

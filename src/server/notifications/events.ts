@@ -1,6 +1,6 @@
 /** Notification events → preference group, title key, default channels. */
 export type NotificationEvent =
-  | "new_match" | "offer" | "counter" | "accepted" | "declined" | "expired" | "cancelled" | "purchased"
+  | "new_match" | "offer" | "counter" | "accepted" | "declined" | "expired" | "cancelled" | "purchased" | "collected" | "refused" | "returned" | "return_requested" | "pickup_ready"
   | "in_transit" | "landed" | "delivered" | "completed" | "rating_request" | "purchase_reminder" | "saved_search_hit" | "message";
 
 export type PrefGroup = "new_match" | "offer" | "deal_update" | "message" | "reminder" | "saved_search";

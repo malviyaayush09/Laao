@@ -4,13 +4,13 @@ import { scoreMatch } from "./score";
 import { computeMatches, shouldNotifyMatch } from "./run";
 
 const trip: TripForMatch = {
-  id: "t1", travellerId: "trav", fromCountry: "US", toMetroId: "blr", arrivalDate: "2027-01-10",
+  id: "t1", travellerId: "trav", fromCountry: "US", fromMetroId: "san-francisco", acceptsPickups: false, departureDate: null, toMetroId: "blr", arrivalDate: "2027-01-10",
   spareWeightKg: 5, committedWeightKg: 0, maxItemValuePaise: 20_000_000, categories: [],
   allowancePaise: 7_500_000, committedValuePaise: 0, laptopSlotFree: true, handoverOptions: ["meetup"],
   visibility: "public", status: "open",
 };
 const request: RequestForMatch = {
-  id: "r1", requesterId: "shop", fromCountry: "US", deliverMetroId: "blr", neededBy: "2027-01-16",
+  id: "r1", requesterId: "shop", fromCountry: "US", kind: "buy", pickupMetroId: null, deliverMetroId: "blr", neededBy: "2027-01-16",
   estWeightKg: 0.5, quantity: 1, itemValuePaise: 2_500_000, rewardPaise: 200_000, acceptsDuty: false,
   restrictedLevel: "none", categorySlug: "electronics", visibility: "public", status: "open",
 };

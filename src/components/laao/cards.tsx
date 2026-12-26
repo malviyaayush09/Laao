@@ -71,7 +71,7 @@ export async function TripCard({ trip, extra, underMonth = false }: { trip: Trip
 }
 
 export interface RequestCardData {
-  id: string; title: string; categorySlug: string; fromCountryName: string | null; deliverCityName: string; neededBy: string | null;
+  id: string; title: string; categorySlug: string; pickupCityName: string | null; fromCountryName: string | null; deliverCityName: string; neededBy: string | null;
   rewardPaise: number; priceInrPaise: number; requesterName: string; isSample: boolean; status?: string;
 }
 
@@ -86,7 +86,7 @@ export async function RequestCard({ request, extra, href }: { request: RequestCa
         <span className="min-w-0">
           <span className="block font-semibold leading-snug">{request.title}</span>
           <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-            <span>{t("fromTo", { from: request.fromCountryName ?? tc("anyCountry"), to: request.deliverCityName })}{request.neededBy ? `, ${t("by", { date: formatDay(request.neededBy) })}` : ""}</span>
+            <span>{request.pickupCityName ? t("pickupFromTo", { from: request.pickupCityName, to: request.deliverCityName }) : t("fromTo", { from: request.fromCountryName ?? tc("anyCountry"), to: request.deliverCityName })}{request.neededBy ? `, ${t("by", { date: formatDay(request.neededBy) })}` : ""}</span>
             <SampleBadge show={request.isSample} label={tc("sample")} />
           </span>
         </span>

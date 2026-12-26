@@ -155,6 +155,8 @@ pure personal data.
 | **offers** | deal_id, round int (1 = opening offer, 2–4 = counters), by_user_id, reward_paise, message, created_at | Max 3 counters → round ≤ 4 (check constraint). |
 | **deal_events** | deal_id, seq int, from_status, to_status, event ('offer'\|'counter'\|'accept'…\|'system_expire'), actor_id nullable (NULL = system), payload jsonb, created_at | **Append-only**: no UPDATE/DELETE policy for anyone; a trigger raises on update/delete even for service role. |
 | **handover_codes** | deal_id PK, nonce bytea, attempts int, locked_until, used_at, expires_at | Code = HMAC(HANDOVER_CODE_SECRET, deal_id‖nonce) → 6 digits. **Plain code never stored.** Shown to requester by a server action that recomputes it. 5 wrong attempts → 15-min lock. |
+| **request_items** | request_id, position, name, quantity, value_paise | Pickup requests only: the list the traveller checks at the door. |
+| **deal_pickups** | deal_id PK, giver_name, giver_phone_e164, address, code_nonce, attempts, locked_until, checklist, photo_paths, collected_at, return_requested_at | One per pickup deal (`deals.kind = 'pickup'`). Photos in the private bucket `pickup-photos`. Giver details erased 7 days after the deal ends. Behind `PICKUPS_ENABLED`. |
 | **receipts** | deal_id, uploaded_by, storage_path (bucket `receipts`, private), total_minor, currency, merchant, purchased_on date, ai_check jsonb [P2] | |
 | **ratings** | deal_id, rater_id, ratee_id, stars 1–5, tags text[], comment, created_at, revealed_at | unique(deal_id, rater_id). revealed_at set for both when both exist, or by job 7 days after DELIVERED. |
 | **messages** | deal_id, sender_id, body, image_path (bucket `chat-images`), quick_reply_key, safety_flags jsonb, read_at, created_at | Realtime publication on this table. |
@@ -232,6 +234,8 @@ corridor-page aggregates via a security-definer function [P3].
 | offers | deal_party | — (server) | — | — |
 | deal_events | deal_party; admin | — (server fn) | **nobody** | **nobody** |
 | handover_codes | nobody (server only) | — | — | — |
+| request_items | whoever can see the request | — (server) | — | — |
+| deal_pickups | deal_unlocked(deal_id), never code_nonce or attempts | — (server) | — (server) | — |
 | receipts | deal_party where status ≥ PURCHASED; admin | traveller of deal (server) | — | — |
 | ratings | rater; ratee when revealed_at not null; public aggregates via profiles | rater = uid and deal COMPLETED-eligible (server) | — | — |
 | messages | deal_unlocked(deal_id); admin (moderation, disputes) | sender = uid and deal_unlocked and not is_blocked | own row: only read_at by the *recipient* via `mark_read()` fn | — |

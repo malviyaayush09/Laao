@@ -16,7 +16,7 @@ const loadReferenceRows = unstable_cache(async () => {
     db.from("fees_config").select("*").lte("effective_from", new Date().toISOString().slice(0, 10)).order("effective_from", { ascending: false }).limit(1),
   ]);
   return { countries: countries.data ?? [], cities: cities.data ?? [], categories: categories.data ?? [], fees: fees.data?.[0] ?? null };
-}, ["reference-v1"], { revalidate: 600, tags: [REFERENCE_TAG] });
+}, ["reference-v2"], { revalidate: 600, tags: [REFERENCE_TAG] });
 
 /** Reference data (public config) with lookup maps; per request. */
 export const getReference = cache(async () => {
@@ -28,6 +28,8 @@ export const getReference = cache(async () => {
     countries: countries.data ?? [],
     originCountries: (countries.data ?? []).filter((c) => c.code !== "IN"),
     cities: cityRows,
+    /** Departure areas abroad, where a pickup can happen. */
+    originMetros: cityRows.filter((c) => c.country_code !== "IN" && c.metro_id === c.id),
     /** Indian metros only (destinations). */
     metros: cityRows.filter((c) => c.country_code === "IN" && c.metro_id === c.id),
     indianCities: cityRows.filter((c) => c.country_code === "IN"),

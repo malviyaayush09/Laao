@@ -5,6 +5,7 @@ import { compareDates, isIsoDate, todayIst } from "@/lib/dates";
 import { rupeesToPaise } from "@/lib/money";
 import { actionViewer } from "@/server/auth";
 import { serviceClient } from "@/server/db/clients";
+import { serverEnv } from "@/server/env";
 import { rematch } from "@/server/matching/service";
 import { type ActionResult, fail, ok, toFailure } from "./result";
 
@@ -12,7 +13,10 @@ const isoDate = z.string().refine(isIsoDate, "invalid_date");
 
 const tripSchema = z.object({
   fromCountry: z.string().regex(/^[A-Z]{2}$/).refine((c) => c !== "IN", "invalid"),
-  fromCity: z.string().trim().min(2).max(80),
+  /** A listed departure area, or null with the city typed in fromCity. */
+  fromCityId: z.string().regex(/^[a-z0-9-]+$/).nullable(),
+  fromCity: z.string().trim().max(80),
+  acceptsPickups: z.boolean().default(false),
   toCityId: z.string().regex(/^[a-z0-9-]+$/),
   arrivalDate: isoDate,
   departureDate: isoDate.nullable(),
@@ -24,7 +28,8 @@ const tripSchema = z.object({
   flightNumber: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2}\s?\d{1,4}[A-Z]?$/).nullable(),
   note: z.string().trim().max(500).nullable(),
   visibility: z.enum(["public", "circles"]),
-}).refine((v) => compareDates(v.arrivalDate, todayIst()) >= 0, { path: ["arrivalDate"], message: "past" })
+}).refine((v) => v.fromCityId || v.fromCity.length >= 2, { path: ["fromCity"], message: "required" })
+  .refine((v) => compareDates(v.arrivalDate, todayIst()) >= 0, { path: ["arrivalDate"], message: "past" })
   .refine((v) => !v.departureDate || compareDates(v.departureDate, v.arrivalDate) <= 0, { path: ["departureDate"], message: "after_arrival" });
 
 export type TripInput = z.input<typeof tripSchema>;
@@ -34,13 +39,16 @@ export async function createTrip(input: TripInput): Promise<ActionResult<{ id: s
     const viewer = await actionViewer();
     const v = tripSchema.parse(input);
     const db = serviceClient();
-    const [{ data: city }, { data: country }] = await Promise.all([
+    const [{ data: city }, { data: country }, { data: from }] = await Promise.all([
       db.from("cities").select("id").eq("id", v.toCityId).eq("country_code", "IN").maybeSingle(),
       db.from("countries").select("code").eq("code", v.fromCountry).maybeSingle(),
+      v.fromCityId ? db.from("cities").select("id, name, iata").eq("id", v.fromCityId).eq("country_code", v.fromCountry).maybeSingle() : Promise.resolve({ data: null }),
     ]);
     if (!city || !country) return fail("invalid_input", { toCityId: "invalid" });
+    if (v.fromCityId && !from) return fail("invalid_input", { fromCityId: "invalid" });
     const { data, error } = await db.from("trips").insert({
-      traveller_id: viewer.id, from_country: v.fromCountry, from_city: v.fromCity, to_city_id: v.toCityId,
+      traveller_id: viewer.id, from_country: v.fromCountry, from_city: from ? `${from.name}${from.iata ? ` (${from.iata})` : ""}` : v.fromCity, from_city_id: from?.id ?? null,
+      accepts_pickups: v.acceptsPickups && from !== null && serverEnv().PICKUPS_ENABLED === "true", to_city_id: v.toCityId,
       arrival_date: v.arrivalDate, departure_date: v.departureDate, spare_weight_kg: v.spareWeightKg,
       max_item_value_paise: rupeesToPaise(v.maxItemValueRupees), categories: v.categories, handover_options: v.handoverOptions,
       passenger_class: v.passengerClass, flight_number: v.flightNumber, note: v.note, visibility: v.visibility,

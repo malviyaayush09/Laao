@@ -18,6 +18,10 @@ export interface TripForMatch {
   id: string;
   travellerId: string;
   fromCountry: string; // ISO-2
+  /** Departure area; null when the traveller typed a city we don't list. */
+  fromMetroId: string | null;
+  acceptsPickups: boolean;
+  departureDate: IsoDate | null;
   toMetroId: string;
   arrivalDate: IsoDate;
   spareWeightKg: number;
@@ -36,6 +40,9 @@ export interface RequestForMatch {
   id: string;
   requesterId: string;
   fromCountry: string | null; // null = Any
+  kind: "buy" | "pickup";
+  /** Where an already-bought item is collected (pickup only). */
+  pickupMetroId: string | null;
   deliverMetroId: string;
   neededBy: IsoDate | null;
   estWeightKg: number; // per unit

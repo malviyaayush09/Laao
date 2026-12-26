@@ -177,6 +177,59 @@ describe("audit and secrets", () => {
   });
 });
 
+describe("pick up and bring", () => {
+  let pickupDeal: string;
+  let pickupRequest: string;
+  let circleId: string;
+  const photo = () => `${pickupDeal}/rls.png`;
+  beforeAll(async () => {
+    circleId = (await svc.from("circles").insert({ name: "RLS pickup", slug: `rls-pickup-${Date.now()}` }).select("id").single()).data?.id ?? "";
+    await svc.from("circle_members").insert([{ circle_id: circleId, user_id: A.id }, { circle_id: circleId, user_id: B.id }]);
+    const trip = await makeTrip(A.id);
+    const { data: r, error } = await svc.from("requests").insert({
+      kind: "pickup", pickup_city_id: "san-francisco", requester_id: B.id, title: "RLS pickup", category_slug: "electronics", price_minor: 100_000, price_currency: "INR",
+      price_inr_paise: 100_000, reward_paise: 50_000, from_country: "US", deliver_city_id: "bengaluru", est_weight_kg: 0.3, visibility: "circles",
+    }).select("id").single();
+    if (error) throw error;
+    pickupRequest = r.id;
+    await svc.from("request_items").insert({ request_id: r.id, name: "AirPods", quantity: 1, value_paise: 100_000 });
+    const made = await svc.rpc("create_deal", { p_trip_id: trip.id, p_request_id: r.id, p_by_side: "traveller", p_by_user: A.id, p_reward_paise: 50_000, p_message: null, p_offer_expires_at: new Date(Date.now() + 1e8).toISOString(), p_fee_paise: 0 });
+    if (made.error) throw made.error;
+    pickupDeal = made.data.id;
+    expect(made.data.kind).toBe("pickup");
+    await svc.from("deal_pickups").insert({ deal_id: pickupDeal, code_nonce: "secret-nonce", giver_name: "Meera", giver_phone_e164: "+14085550100", address: "1 Example Street, San Jose", photo_paths: [photo()] });
+    await svc.storage.from("pickup-photos").upload(photo(), Buffer.from("png"), { contentType: "image/png", upsert: true });
+  });
+  afterAll(async () => {
+    await svc.storage.from("pickup-photos").remove([photo()]);
+    await svc.from("circles").delete().eq("id", circleId);
+  });
+  const cols = "giver_name, giver_phone_e164, address, photo_paths";
+  it("the giver's address is hidden until the deal is accepted, then only from outsiders", async () => {
+    expect((await A.db.from("deal_pickups").select(cols).eq("deal_id", pickupDeal)).data).toEqual([]);
+    const { error } = await svc.rpc("apply_deal_transition", { p_deal_id: pickupDeal, p_expected: "OFFERED", p_event: "accept", p_actor_id: B.id, p_actor_kind: "requester" });
+    expect(error).toBeNull();
+    expect((await A.db.from("deal_pickups").select(cols).eq("deal_id", pickupDeal)).data?.[0]?.address).toContain("San Jose");
+    expect((await C.db.from("deal_pickups").select(cols).eq("deal_id", pickupDeal)).data).toEqual([]);
+  });
+  it("nobody can read the code's nonce, change the pickup, or open the photos directly", async () => {
+    for (const u of [A, B]) {
+      expect((await u.db.from("deal_pickups").select("code_nonce").eq("deal_id", pickupDeal)).error).not.toBeNull();
+      expect((await u.db.from("deal_pickups").update({ address: "somewhere else" } as never).eq("deal_id", pickupDeal)).error).not.toBeNull();
+      expect((await u.db.storage.from("pickup-photos").download(photo())).data).toBeNull();
+    }
+  });
+  it("the item list follows the request: circle only", async () => {
+    expect((await A.db.from("request_items").select("name").eq("request_id", pickupRequest)).data).toEqual([{ name: "AirPods" }]);
+    expect((await C.db.from("request_items").select("name").eq("request_id", pickupRequest)).data).toEqual([]);
+  });
+  it("a pickup can never be public, and refusing is recorded against nobody", async () => {
+    expect((await svc.from("requests").update({ visibility: "public" }).eq("id", pickupRequest)).error).not.toBeNull();
+    const { data } = await svc.rpc("apply_deal_transition", { p_deal_id: pickupDeal, p_expected: "ACCEPTED", p_event: "refuse_item", p_actor_id: A.id, p_actor_kind: "traveller", p_patch: { cancel_reason: "sealed" } });
+    expect(data).toMatchObject({ status: "CANCELLED", cancelled_by: null, cancel_reason: "sealed" });
+  });
+});
+
 describe("hardening", () => {
   it("users cannot write through the profile_badges view", async () => {
     await B.db.from("profile_badges").delete().eq("user_id", A.id);

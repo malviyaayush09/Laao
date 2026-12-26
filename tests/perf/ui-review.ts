@@ -6,7 +6,7 @@
 import { mkdirSync } from "node:fs";
 import { chromium, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { onboard, signIn } from "../e2e/helpers";
+import { bigPhoto, onboard, signIn } from "../e2e/helpers";
 import type { Database } from "../../src/server/db/types";
 
 const BASE = process.env.REVIEW_BASE ?? "http://localhost:3100";
@@ -24,6 +24,8 @@ function check<T>(r: { data: T; error: { message: string } | null }): NonNullabl
 
 const browser = await chromium.launch();
 const ids: string[] = [];
+let circle = "";
+const photoPaths: string[] = [];
 // Users left behind by an interrupted run of this script.
 const { data: old } = await db.from("profile_contacts").select("user_id").like("email", "ui-%@laao.test");
 ids.push(...(old ?? []).map((o) => o.user_id));
@@ -68,12 +70,44 @@ try {
     { deal_id: flying, sender_id: me, body: "Got them. Receipt is in the deal." }, { deal_id: flying, sender_id: me, quick_reply_key: "quick_meet" },
     { deal_id: flying, sender_id: priya, body: "Indiranagar metro works for me. Can I pay advance on UPI?", safety_flags: ["advance_payment"] },
   ], { defaultToNull: false });
+  // Pick up and bring: ready to collect and collected (as the traveller), and address still to share (as the shopper).
+  circle = check(await db.from("circles").insert({ name: `Review ${tag}`, slug: `review-${tag}` }).select("id").single()).id;
+  await db.from("circle_members").insert([me, priya].map((user_id) => ({ circle_id: circle, user_id })));
+  await db.from("trips").update({ from_city_id: "san-francisco", accepts_pickups: true }).eq("id", trip);
+  const priyaTrip = check(await db.from("trips").insert({
+    traveller_id: priya, from_country: "US", from_city: "San Francisco", from_city_id: "san-francisco", accepts_pickups: true, to_city_id: "bengaluru", arrival_date: day(10), departure_date: day(9),
+    spare_weight_kg: 3, max_item_value_paise: 5_000_000, handover_options: ["meetup"],
+  }).select("id").single()).id;
+  const mkPickup = async (shopper: string, tripId: string, address: boolean, photos: number) => {
+    const r = check(await db.from("requests").insert({
+      kind: "pickup", visibility: "circles", requester_id: shopper, pickup_city_id: "san-francisco", from_country: "US", title: "AirPods and a kurta from my cousin", category_slug: "electronics",
+      price_minor: 2_129_000, price_currency: "INR", price_inr_paise: 2_129_000, reward_paise: 220_000, deliver_city_id: "bengaluru", needed_by: day(24), est_weight_kg: 0.8,
+    }).select("id").single()).id;
+    await db.from("request_items").insert([{ request_id: r, position: 0, name: "AirPods Pro 3, white", quantity: 1, value_paise: 1_829_000 }, { request_id: r, position: 1, name: "Cotton kurta, size M", quantity: 2, value_paise: 150_000 }]);
+    const d = check(await db.rpc("create_deal", { p_trip_id: tripId, p_request_id: r, p_by_side: "requester", p_by_user: shopper, p_reward_paise: 220_000, p_message: "", p_offer_expires_at: new Date(Date.now() + 40 * 3_600_000).toISOString(), p_fee_paise: 0 }));
+    const carrier = shopper === me ? priya : me;
+    check(await db.rpc("apply_deal_transition", { p_deal_id: d.id, p_expected: "OFFERED", p_event: "accept", p_actor_id: carrier, p_actor_kind: "traveller", p_patch: { purchase_deadline: day(6) } }));
+    const paths: string[] = [];
+    for (let i = 0; i < photos; i++) {
+      const path = `${d.id}/review-${i}.png`;
+      check(await db.storage.from("pickup-photos").upload(path, bigPhoto(120), { contentType: "image/png" }));
+      paths.push(path);
+    }
+    photoPaths.push(...paths);
+    const row = { deal_id: d.id, code_nonce: "review", photo_paths: paths, ...(address ? { giver_name: "Meera", giver_phone_e164: "+14085550100", address: "1 Example Street, San Jose, CA 95112. Ring the bell twice." } : {}) };
+    const { error } = await db.from("deal_pickups").upsert(row);
+    if (error) throw error;
+    if (photos) check(await db.rpc("apply_deal_transition", { p_deal_id: d.id, p_expected: "ACCEPTED", p_event: "collect", p_actor_id: carrier, p_actor_kind: "traveller", p_patch: {} }));
+    return { r, d: d.id };
+  };
+  const [toCollect, collected, toShare] = [await mkPickup(priya, trip, true, 0), await mkPickup(priya, trip, true, 2), await mkPickup(me, priyaTrip, false, 0)];
   const pool = check(await db.from("requests").select("id").eq("is_sample", true).eq("status", "open").eq("deliver_city_id", "bengaluru").eq("from_country", "US").limit(3));
   await db.from("matches").insert(pool.map((r, i) => ({ trip_id: trip, request_id: r.id, score: 80 - i * 6, reasons: [{ key: "same_route" }, { key: "lands_before", params: { days: 6 + i * 3 } }, { key: "good_reward" }] })));
   const sample = check(await db.from("requests").select("id").eq("is_sample", true).eq("status", "open").not("from_country", "is", null).limit(1).single()).id;
   const urls: [string, string][] = [
     ["home", "/"], ["explore", "/explore"], ["explore-requests", "/explore?tab=requests"], ["post-trip", "/post/trip"], ["post-request", "/post/request"],
     ["trip", `/trips/${trip}`], ["request", `/requests/${sample}`], ["deal-offer", `/deals/${offer}`], ["deal-flying", `/deals/${flying}`], ["chat", `/deals/${flying}/chat`],
+    ["post-pickup", "/post/request?kind=pickup"], ["pickup-request", `/requests/${toShare.r}`], ["pickup-collect", `/deals/${toCollect.d}`], ["pickup-collected", `/deals/${collected.d}`], ["pickup-share", `/deals/${toShare.d}`],
     ["deals", "/deals"], ["profile", "/profile"], ["settings", "/settings"],
   ];
   const state = await ctx.storageState();
@@ -91,6 +125,11 @@ try {
       const p = await ctx.newPage();
       await p.goto(url); await settle(p);
       await p.addStyleTag({ content: "nav.tabbar{position:static!important}" });
+      // Lazy images load only once they are near the screen.
+      for (const img of await p.locator("main img").all()) await img.scrollIntoViewIfNeeded();
+      await p.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>("main img")].every((i) => i.complete), null, { timeout: 15_000 }).catch(() => undefined);
+      const broken = await p.evaluate(() => { return [...document.querySelectorAll<HTMLImageElement>("main img")].filter((i) => !i.naturalWidth).length; });
+      if (broken) console.log(`${name}: ${broken} images did not load`);
       await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: name !== "chat" });
       await p.close();
     });
@@ -122,6 +161,8 @@ try {
   await browser.close();
   const mine = [...new Set(ids.filter(Boolean))];
   await Promise.all([db.from("trips").delete().in("traveller_id", mine), db.from("requests").delete().in("requester_id", mine)]);
+  if (photoPaths.length) await db.storage.from("pickup-photos").remove(photoPaths);
+  if (circle) await db.from("circles").delete().eq("id", circle);
   await Promise.all(mine.map((id) => db.auth.admin.deleteUser(id)));
   lap(`removed ${mine.length} test users`);
 }

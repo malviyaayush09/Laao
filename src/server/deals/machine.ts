@@ -17,7 +17,7 @@ export const ALLOWANCE_STATUSES: readonly DealStatus[] = ["ACCEPTED", "PURCHASED
 
 export type DealEvent =
   | "counter" | "accept" | "decline" | "withdraw" | "expire" | "cancel" | "auto_cancel"
-  | "purchase" | "depart" | "land" | "deliver" | "complete" | "auto_complete"
+  | "purchase" | "collect" | "refuse_item" | "confirm_return" | "depart" | "land" | "deliver" | "complete" | "auto_complete"
   | "dispute" | "resolve_release" | "resolve_refund" | "refund";
 
 export type Side = "traveller" | "requester";
@@ -43,6 +43,10 @@ export const TRANSITIONS: readonly Rule[] = [
   { from: "OFFERED", event: "withdraw", to: "CANCELLED", actors: ["traveller", "requester"] },
   { from: "OFFERED", event: "expire", to: "EXPIRED", actors: ["system"] },
   { from: "ACCEPTED", event: "purchase", to: "PURCHASED", actors: ["traveller"] },
+  // Pick up and bring: PURCHASED means "the traveller has the item" in both kinds of deal.
+  { from: "ACCEPTED", event: "collect", to: "PURCHASED", actors: ["traveller"] },
+  { from: "ACCEPTED", event: "refuse_item", to: "CANCELLED", actors: ["traveller"] },
+  { from: "PURCHASED", event: "confirm_return", to: "CANCELLED", actors: ["requester"] },
   { from: "ACCEPTED", event: "cancel", to: "CANCELLED", actors: ["traveller", "requester"] },
   { from: "ACCEPTED", event: "auto_cancel", to: "CANCELLED", actors: ["system"] },
   { from: "PURCHASED", event: "depart", to: "IN_TRANSIT", actors: ["traveller", "system"] },
@@ -60,7 +64,16 @@ export const TRANSITIONS: readonly Rule[] = [
   { from: "CANCELLED", event: "refund", to: "REFUNDED", actors: ["system"] },
 ];
 
+export type DealKind = "buy" | "pickup";
+/** Events that exist for only one kind of deal. */
+const ONLY_FOR: Partial<Record<DealEvent, DealKind>> = { purchase: "buy", collect: "pickup", refuse_item: "pickup", confirm_return: "pickup" };
+/** Leaving a deal this way is never held against anyone. */
+const BLAMELESS: readonly DealEvent[] = ["refuse_item", "confirm_return"];
+
 export interface DealSnapshot {
+  kind: DealKind;
+  /** Pickup only: the traveller has asked to give the item back. */
+  returnRequested: boolean;
   status: DealStatus;
   /** Side that made the most recent offer or counter (only meaningful while OFFERED). */
   latestOfferBy: Side;
@@ -109,6 +122,7 @@ const EFFECTS: Partial<Record<`${DealStatus}>${DealStatus}`, Effect[]>> = {
   "OFFERED>EXPIRED": ["notify"],
   "ACCEPTED>PURCHASED": ["notify"],
   "ACCEPTED>CANCELLED": ["release_allowance", "penalise_canceller", "reopen_request", "notify"],
+  "PURCHASED>CANCELLED": ["release_allowance", "reopen_request", "notify"],
   "PURCHASED>IN_TRANSIT": ["notify"],
   "IN_TRANSIT>LANDED": ["notify"],
   "LANDED>DELIVERED": ["use_handover_code", "start_rating_window", "mark_request_fulfilled", "notify"],
@@ -125,7 +139,9 @@ const EFFECTS: Partial<Record<`${DealStatus}>${DealStatus}`, Effect[]>> = {
 export function transition(deal: DealSnapshot, event: DealEvent, actor: Actor, now: Date): TransitionResult {
   const rule = findRule(deal.status, event);
   if (!rule) return { ok: false, error: "not_allowed" };
+  if (ONLY_FOR[event] && ONLY_FOR[event] !== deal.kind) return { ok: false, error: "not_allowed" };
   if (!rule.actors.includes(actor)) return { ok: false, error: "wrong_actor" };
+  if (event === "confirm_return" && !deal.returnRequested) return { ok: false, error: "not_ready" };
 
   if (deal.status === "OFFERED" && (actor === "traveller" || actor === "requester")) {
     if (deal.offerExpiresAt && now >= deal.offerExpiresAt) return { ok: false, error: "offer_expired" };
@@ -154,7 +170,7 @@ export function transition(deal: DealSnapshot, event: DealEvent, actor: Actor, n
 
   if (event === "refund" && !deal.paid) return { ok: false, error: "not_ready" };
 
-  const effects = [...(EFFECTS[`${deal.status}>${rule.to}`] ?? ["notify"])];
+  const effects = [...(EFFECTS[`${deal.status}>${rule.to}`] ?? ["notify"])].filter((e) => !(e === "penalise_canceller" && BLAMELESS.includes(event)));
   return { ok: true, to: rule.to, effects };
 }
 

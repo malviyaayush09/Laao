@@ -34,6 +34,41 @@ update public.cities set metro_id = id where id in ('bengaluru', 'mumbai', 'delh
 update public.cities set metro_id = 'delhi' where id in ('gurugram', 'noida');
 update public.cities set metro_id = 'mumbai' where id in ('navi-mumbai', 'thane');
 
+-- Departure areas abroad: where an already-bought item can be collected. Each is its own metro (New York covers nearby New Jersey).
+insert into public.cities (id, country_code, name, iata, lat, lng, metro_id) values
+  ('san-francisco', 'US', 'San Francisco', 'SFO', 37.62000, -122.38000, 'san-francisco'),
+  ('los-angeles', 'US', 'Los Angeles', 'LAX', 33.94000, -118.41000, 'los-angeles'),
+  ('seattle', 'US', 'Seattle', 'SEA', 47.45000, -122.31000, 'seattle'),
+  ('new-york', 'US', 'New York', 'JFK', 40.64000, -73.78000, 'new-york'),
+  ('boston', 'US', 'Boston', 'BOS', 42.37000, -71.02000, 'boston'),
+  ('washington', 'US', 'Washington DC', 'IAD', 38.95000, -77.46000, 'washington'),
+  ('chicago', 'US', 'Chicago', 'ORD', 41.97000, -87.91000, 'chicago'),
+  ('dallas', 'US', 'Dallas', 'DFW', 32.90000, -97.04000, 'dallas'),
+  ('houston', 'US', 'Houston', 'IAH', 29.99000, -95.34000, 'houston'),
+  ('austin', 'US', 'Austin', 'AUS', 30.19000, -97.67000, 'austin'),
+  ('atlanta', 'US', 'Atlanta', 'ATL', 33.64000, -84.43000, 'atlanta'),
+  ('toronto', 'CA', 'Toronto', 'YYZ', 43.68000, -79.63000, 'toronto'),
+  ('vancouver', 'CA', 'Vancouver', 'YVR', 49.19000, -123.18000, 'vancouver'),
+  ('montreal', 'CA', 'Montreal', 'YUL', 45.47000, -73.74000, 'montreal'),
+  ('calgary', 'CA', 'Calgary', 'YYC', 51.11000, -114.02000, 'calgary'),
+  ('london', 'GB', 'London', 'LHR', 51.47000, -0.45000, 'london'),
+  ('manchester', 'GB', 'Manchester', 'MAN', 53.35000, -2.28000, 'manchester'),
+  ('birmingham', 'GB', 'Birmingham', 'BHX', 52.45000, -1.75000, 'birmingham'),
+  ('dublin', 'IE', 'Dublin', 'DUB', 53.42000, -6.27000, 'dublin'),
+  ('dubai', 'AE', 'Dubai', 'DXB', 25.25000, 55.36000, 'dubai'),
+  ('abu-dhabi', 'AE', 'Abu Dhabi', 'AUH', 24.43000, 54.65000, 'abu-dhabi'),
+  ('singapore', 'SG', 'Singapore', 'SIN', 1.36000, 103.99000, 'singapore'),
+  ('sydney', 'AU', 'Sydney', 'SYD', -33.95000, 151.18000, 'sydney'),
+  ('melbourne', 'AU', 'Melbourne', 'MEL', -37.67000, 144.84000, 'melbourne'),
+  ('brisbane', 'AU', 'Brisbane', 'BNE', -27.38000, 153.12000, 'brisbane'),
+  ('perth', 'AU', 'Perth', 'PER', -31.94000, 115.97000, 'perth'),
+  ('frankfurt', 'DE', 'Frankfurt', 'FRA', 50.03000, 8.57000, 'frankfurt'),
+  ('munich', 'DE', 'Munich', 'MUC', 48.35000, 11.79000, 'munich'),
+  ('berlin', 'DE', 'Berlin', 'BER', 52.36000, 13.50000, 'berlin'),
+  ('paris', 'FR', 'Paris', 'CDG', 49.01000, 2.55000, 'paris'),
+  ('amsterdam', 'NL', 'Amsterdam', 'AMS', 52.31000, 4.76000, 'amsterdam')
+on conflict (id) do update set name = excluded.name, iata = excluded.iata, lat = excluded.lat, lng = excluded.lng, metro_id = excluded.metro_id;
+
 insert into public.city_aliases (city_id, alias) values
   ('bengaluru', 'bengaluru'), ('bengaluru', 'bangalore'), ('bengaluru', 'blr'), ('bengaluru', 'bengalooru'),
   ('mumbai', 'mumbai'), ('mumbai', 'bombay'), ('mumbai', 'bom'),

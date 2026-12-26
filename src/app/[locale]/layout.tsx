@@ -10,7 +10,7 @@ import "../globals.css";
 
 const CLIENT_NAMESPACES = [
   "common", "auth", "onboarding", "trip", "request", "restricted", "offer", "deal", "chat", "explore",
-  "profile", "circles", "notifications", "settings", "privacy", "admin", "pwa",
+  "profile", "circles", "notifications", "settings", "privacy", "admin", "pwa", "pickup",
 ] as const;
 
 export function generateStaticParams() {

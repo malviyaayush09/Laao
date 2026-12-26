@@ -2,19 +2,19 @@ import { describe, expect, it } from "vitest";
 import type { RequestForMatch, TripForMatch } from "@/server/domain/types";
 import {
   allowanceOk, categoryOk, corridorOk, deadlineOk, destinationOk, differentUsersOk, firstFailure,
-  maxValueOk, notBlockedOk, notProhibitedOk, passesHardFilters, statusOk, tripInFutureOk, visibilityOk, weightOk,
+  maxValueOk, notBlockedOk, notProhibitedOk, pickupOk, passesHardFilters, statusOk, tripInFutureOk, visibilityOk, weightOk,
   type FilterContext,
 } from "./filters";
 
 const BLR = "metro-blr";
 const trip = (o: Partial<TripForMatch> = {}): TripForMatch => ({
-  id: "t1", travellerId: "trav", fromCountry: "US", toMetroId: BLR, arrivalDate: "2027-01-10",
+  id: "t1", travellerId: "trav", fromCountry: "US", fromMetroId: "san-francisco", acceptsPickups: false, departureDate: null, toMetroId: BLR, arrivalDate: "2027-01-10",
   spareWeightKg: 5, committedWeightKg: 0, maxItemValuePaise: 20_000_000, categories: [],
   allowancePaise: 7_500_000, committedValuePaise: 0, laptopSlotFree: true, handoverOptions: ["meetup"],
   visibility: "public", status: "open", ...o,
 });
 const req = (o: Partial<RequestForMatch> = {}): RequestForMatch => ({
-  id: "r1", requesterId: "shop", fromCountry: "US", deliverMetroId: BLR, neededBy: "2027-01-20",
+  id: "r1", requesterId: "shop", fromCountry: "US", kind: "buy", pickupMetroId: null, deliverMetroId: BLR, neededBy: "2027-01-20",
   estWeightKg: 0.5, quantity: 1, itemValuePaise: 2_500_000, rewardPaise: 200_000, acceptsDuty: false,
   restrictedLevel: "none", categorySlug: "electronics", visibility: "public", status: "open", ...o,
 });
@@ -31,6 +31,27 @@ describe("corridor filter", () => {
   it("Any country (null) matches every origin", () => {
     expect(corridorOk(trip({ fromCountry: "AE" }), req({ fromCountry: null }))).toBe(true);
   });
+});
+
+describe("pickup filter", () => {
+  const box = (o: Partial<RequestForMatch> = {}) => req({ kind: "pickup", pickupMetroId: "san-francisco", visibility: "circles", ...o });
+  const willing = (o: Partial<TripForMatch> = {}) => trip({ acceptsPickups: true, arrivalDate: "2027-01-10", ...o });
+  const circle = ctx({ sharesCircle: () => true });
+  it("matches someone leaving from the same city who offered", () => expect(firstFailure(willing(), box(), circle)).toBeNull());
+  it("the same country is not enough: New York can't collect in San Francisco", () => {
+    expect(firstFailure(willing({ fromMetroId: "new-york" }), box(), circle)).toBe("pickup");
+    expect(pickupOk(willing({ fromMetroId: null }), box(), circle)).toBe(false);
+  });
+  it("needs the traveller to opt in and share a circle", () => {
+    expect(pickupOk(willing({ acceptsPickups: false }), box(), circle)).toBe(false);
+    expect(pickupOk(willing(), box(), ctx())).toBe(false);
+  });
+  it("leaves at least 3 days to collect, counted from departure", () => {
+    expect(pickupOk(willing({ departureDate: "2027-01-04" }), box(), circle)).toBe(true);
+    expect(pickupOk(willing({ departureDate: "2027-01-03" }), box(), circle)).toBe(false);
+    expect(pickupOk(willing({ arrivalDate: "2027-01-04" }), box(), circle)).toBe(false); // departs the day before landing
+  });
+  it("doesn't touch ordinary requests", () => expect(pickupOk(trip(), req(), ctx())).toBe(true));
 });
 
 describe("destination filter (metro + aliases)", () => {

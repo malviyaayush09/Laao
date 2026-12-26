@@ -24,6 +24,16 @@ export async function sweepDeals(): Promise<number> {
   return n;
 }
 
+/** The giver never signed up: forget their name, phone and address 7 days after the deal ends. */
+export async function erasePickupDetails(): Promise<number> {
+  const db = serviceClient();
+  const cutoff = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const { data } = await db.from("deal_pickups").select("deal_id, deals!inner(closed_at)").not("address", "is", null).lte("deals.closed_at", cutoff).limit(500);
+  const ids = (data ?? []).map((p) => p.deal_id);
+  if (ids.length) await db.from("deal_pickups").update({ giver_name: null, giver_phone_e164: null, address: null }).in("deal_id", ids);
+  return ids.length;
+}
+
 /** Purchase reminders 48 h and 24 h before the deadline. */
 export async function purchaseReminders(): Promise<number> {
   const db = serviceClient();
@@ -82,6 +92,7 @@ export const JOBS: Record<string, () => Promise<number>> = {
   "sweep-deals": sweepDeals,
   "purchase-reminders": purchaseReminders,
   rematch: nightlyRematch,
+  "erase-pickup-details": erasePickupDetails,
   "saved-searches": savedSearchAlerts,
   "fx-refresh": fxRefresh,
 };

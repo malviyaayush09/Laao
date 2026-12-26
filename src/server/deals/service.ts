@@ -25,8 +25,10 @@ export async function bothRated(dealId: string): Promise<boolean> {
   return (count ?? 0) >= 2;
 }
 
-export function snapshotOf(deal: DealRow, rated: boolean): DealSnapshot {
+export function snapshotOf(deal: DealRow, rated: boolean, returnRequested = false): DealSnapshot {
   return {
+    kind: deal.kind as DealSnapshot["kind"],
+    returnRequested,
     status: deal.status,
     latestOfferBy: deal.latest_offer_by,
     counterRounds: deal.counter_rounds,
@@ -46,9 +48,16 @@ export async function loadDeal(dealId: string): Promise<DealRow> {
 
 const EVENT_NOTIFY: Partial<Record<DealEvent, NotificationEvent>> = {
   counter: "counter", accept: "accepted", decline: "declined", withdraw: "cancelled", expire: "expired", cancel: "cancelled",
-  auto_cancel: "cancelled", purchase: "purchased", depart: "in_transit", land: "landed", deliver: "delivered", complete: "completed",
+  auto_cancel: "cancelled", purchase: "purchased", collect: "collected", refuse_item: "refused", confirm_return: "returned", depart: "in_transit", land: "landed", deliver: "delivered", complete: "completed",
   auto_complete: "completed",
 };
+
+/** Pickup deals: has the traveller asked to give the item back? */
+export async function returnRequested(deal: DealRow): Promise<boolean> {
+  if (deal.kind !== "pickup" || deal.status !== "PURCHASED") return false;
+  const { data } = await serviceClient().from("deal_pickups").select("return_requested_at").eq("deal_id", deal.id).maybeSingle();
+  return Boolean(data?.return_requested_at);
+}
 
 /**
  * Applies one event: TS state machine decides, SQL function persists status + deal_events atomically,
@@ -66,7 +75,8 @@ export async function applyDealEvent(input: {
   const db = serviceClient();
   const now = input.now ?? new Date();
   const deal = await loadDeal(input.dealId);
-  const result = transition(snapshotOf(deal, await bothRated(deal.id)), input.event, input.actor, now);
+  const [rated, returning] = await Promise.all([bothRated(deal.id), returnRequested(deal)]);
+  const result = transition(snapshotOf(deal, rated, returning), input.event, input.actor, now);
   if (!result.ok) throw new ActionError(result.error);
 
   const patch: Record<string, unknown> = { ...(input.patch ?? {}) };
@@ -88,6 +98,9 @@ export async function applyDealEvent(input: {
   // ---- side effects ----
   if (result.effects.includes("create_handover_code")) {
     await db.from("handover_codes").upsert({ deal_id: deal.id, nonce: newNonce(), attempts: 0, locked_until: null, used_at: null, expires_at: null });
+  }
+  if (input.event === "accept" && deal.kind === "pickup") {
+    await db.from("deal_pickups").upsert({ deal_id: deal.id, code_nonce: newNonce() });
   }
   if (next.status === "LANDED" && next.landed_at) {
     await db.from("handover_codes").update({ expires_at: handoverExpiry(new Date(next.landed_at)).toISOString() }).eq("deal_id", deal.id);

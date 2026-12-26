@@ -139,7 +139,7 @@ export function DealActions(p: Props) {
       {can("depart") ? <Button disabled={pending} onClick={() => run(() => markTransit({ dealId: p.dealId, event: "depart" }))}>{t("markDeparted")}</Button> : null}
       {can("land") ? <Button disabled={pending} onClick={() => run(() => markTransit({ dealId: p.dealId, event: "land" }))}>{t("markLanded")}</Button> : null}
 
-      {p.side === "requester" && ["ACCEPTED", "PURCHASED", "IN_TRANSIT", "LANDED"].includes(p.status) ? (
+      {p.side === "requester" && p.status === "LANDED" ? (
         <div className="flex flex-col gap-2">
           {code ? (
             <p className="rounded-lg bg-surface-2 py-4 text-center text-3xl font-extrabold tabular-nums tracking-[0.12em]" data-testid="handover-code" aria-label={code.split("").join(" ")}>{code}</p>

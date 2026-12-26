@@ -13,17 +13,22 @@ import { createTrip, earningsPreview } from "@/server/actions/trips";
 
 interface Props {
   countries: { code: string; name: string }[];
+  origins: { id: string; name: string; country: string }[];
+  pickups: boolean;
   cities: { id: string; name: string }[];
   categories: { slug: string; name: string }[];
   defaultCity: string;
 }
 
-export function TripForm({ countries, cities, categories, defaultCity }: Props) {
+const OTHER = "other";
+
+export function TripForm({ countries, origins, pickups, cities, categories, defaultCity }: Props) {
   const t = useTranslations("trip");
   const tc = useTranslations("common");
   const router = useRouter();
   const typed = useKeepTyped<HTMLFormElement>();
   const [fromCountry, setFromCountry] = useState("");
+  const [fromCityId, setFromCityId] = useState("");
   const [toCityId, setToCityId] = useState(defaultCity);
   const [arrivalDate, setArrivalDate] = useState("");
   const [preview, setPreview] = useState<{ count: number; totalRewardPaise: number } | null>(null);
@@ -47,7 +52,7 @@ export function TripForm({ countries, cities, categories, defaultCity }: Props) 
     setFormError(null);
     start(async () => {
       const res = await createTrip({
-        fromCountry, fromCity: String(f.get("fromCity") ?? ""), toCityId, arrivalDate,
+        fromCountry, fromCityId: fromCityId && fromCityId !== OTHER ? fromCityId : null, fromCity: String(f.get("fromCity") ?? ""), acceptsPickups: f.get("acceptsPickups") === "on", toCityId, arrivalDate,
         departureDate: (f.get("departureDate") as string) || null,
         spareWeightKg: Number(f.get("spareWeightKg")), maxItemValueRupees: Number(f.get("maxItemValueRupees")),
         categories: f.getAll("categories").map(String), handoverOptions: f.getAll("handover").map(String) as ("airport" | "meetup" | "courier")[],
@@ -83,7 +88,7 @@ export function TripForm({ countries, cities, categories, defaultCity }: Props) 
       <FormSection title={t("route")}>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("fromCountry")} htmlFor="fromCountry" error={err("fromCountry")}>
-            <Select id="fromCountry" required value={fromCountry} onChange={(e) => setFromCountry(e.target.value)}>
+            <Select id="fromCountry" required value={fromCountry} onChange={(e) => { setFromCountry(e.target.value); setFromCityId(""); }}>
               <option value="" disabled />
               {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
             </Select>
@@ -95,9 +100,18 @@ export function TripForm({ countries, cities, categories, defaultCity }: Props) 
             </Select>
           </Field>
         </div>
-        <Field label={t("fromCity")} htmlFor="fromCity" error={err("fromCity")}>
-          <Input id="fromCity" name="fromCity" required minLength={2} maxLength={80} placeholder="San Francisco (SFO)" />
+        <Field label={t("fromCity")} htmlFor="fromCityId" error={err("fromCityId")}>
+          <Select id="fromCityId" required disabled={!fromCountry} value={fromCityId} onChange={(e) => setFromCityId(e.target.value)}>
+            <option value="" disabled />
+            {origins.filter((o) => o.country === fromCountry).map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            <option value={OTHER}>{t("otherCity")}</option>
+          </Select>
         </Field>
+        {fromCityId === OTHER ? (
+          <Field label={t("otherCityName")} htmlFor="fromCity" error={err("fromCity")}>
+            <Input id="fromCity" name="fromCity" required minLength={2} maxLength={80} />
+          </Field>
+        ) : null}
         <Field label={t("arrivalDate")} htmlFor="arrivalDate" error={err("arrivalDate")}>
           <Input id="arrivalDate" type="date" required min={today} max={addDays(today, 365)} value={arrivalDate} onChange={(e) => setArrivalDate(e.target.value)} />
         </Field>
@@ -122,6 +136,12 @@ export function TripForm({ countries, cities, categories, defaultCity }: Props) 
           ))}
           <p className="text-xs text-muted">{tc("notLegalAdvice")}</p>
         </div>
+        {pickups && fromCityId !== OTHER ? (
+          <div>
+            <Checkbox name="acceptsPickups" label={t("acceptsPickups")} />
+            <p className="pl-8 text-xs text-muted">{t("acceptsPickupsHint")}</p>
+          </div>
+        ) : null}
       </FormSection>
 
       <FormSection title={t("meet")}>
@@ -161,7 +181,7 @@ export function TripForm({ countries, cities, categories, defaultCity }: Props) 
       </details>
 
       {formError ? <Alert>{formError}</Alert> : null}
-      <Button type="submit" size="full" disabled={pending || !fromCountry || !toCityId || !arrivalDate}>{pending ? tc("saving") : t("submit")}</Button>
+      <Button type="submit" size="full" disabled={pending || !fromCountry || !fromCityId || !toCityId || !arrivalDate}>{pending ? tc("saving") : t("submit")}</Button>
     </form>
   );
 }

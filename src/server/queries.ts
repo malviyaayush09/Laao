@@ -39,7 +39,7 @@ export function tripCard(t: Tables<"trips">, ref: Ref, people: Awaited<ReturnTyp
 export function requestCard(r: Tables<"requests">, ref: Ref, people: Awaited<ReturnType<typeof profilesById>>): RequestCardData {
   const p = r.requester_id ? people.get(r.requester_id) : undefined;
   return {
-    id: r.id, title: r.title, categorySlug: r.category_slug, fromCountryName: r.from_country ? ref.countries.find((c) => c.code === r.from_country)?.name ?? r.from_country : null,
+    id: r.id, title: r.title, categorySlug: r.category_slug, pickupCityName: r.pickup_city_id ? ref.cityById.get(r.pickup_city_id)?.name ?? null : null, fromCountryName: r.from_country ? ref.countries.find((c) => c.code === r.from_country)?.name ?? r.from_country : null,
     deliverCityName: ref.cityById.get(r.deliver_city_id)?.name ?? r.deliver_city_id, neededBy: r.needed_by, rewardPaise: r.reward_paise,
     priceInrPaise: r.price_inr_paise, requesterName: p?.display_name || "—", isSample: r.is_sample, status: r.status,
   };
@@ -98,7 +98,9 @@ export async function myMatches(opts: { tripId?: string; requestId?: string; lim
   });
 }
 
-export interface DealSummary extends Tables<"deals"> { title: string; otherName: string; iRated: boolean }
+export const pickupState = (p?: { address: string | null; return_requested_at: string | null } | null) => ({ hasAddress: Boolean(p?.address), returnRequested: Boolean(p?.return_requested_at) });
+
+export interface DealSummary extends Tables<"deals"> { title: string; otherName: string; iRated: boolean; pickup: { hasAddress: boolean; returnRequested: boolean } }
 
 export async function myDeals(userId: string): Promise<DealSummary[]> {
   const db = await userClient();
@@ -107,7 +109,9 @@ export async function myDeals(userId: string): Promise<DealSummary[]> {
   const deals = await Promise.all(data.map((d) => settleDeal(d)));
   const reqIds = deals.map((d) => d.request_id).filter((x): x is string => Boolean(x));
   const delivered = deals.filter((d) => d.status === "DELIVERED").map((d) => d.id);
-  const [{ data: reqs }, people, { data: rated }] = await Promise.all([
+  const pickupIds = deals.filter((d) => d.kind === "pickup" && ["ACCEPTED", "PURCHASED"].includes(d.status)).map((d) => d.id);
+  const [{ data: pickups }, { data: reqs }, people, { data: rated }] = await Promise.all([
+    pickupIds.length ? db.from("deal_pickups").select("deal_id, address, return_requested_at").in("deal_id", pickupIds) : Promise.resolve({ data: [] }),
     reqIds.length ? db.from("requests").select("id, title").in("id", reqIds) : Promise.resolve({ data: [] }),
     profilesById(deals.map((d) => (d.traveller_id === userId ? d.requester_id : d.traveller_id))),
     delivered.length ? db.from("ratings").select("deal_id").eq("rater_id", userId).in("deal_id", delivered) : Promise.resolve({ data: [] }),
@@ -116,7 +120,7 @@ export async function myDeals(userId: string): Promise<DealSummary[]> {
   const ratedIds = new Set((rated ?? []).map((r) => r.deal_id));
   return deals.map((d) => {
     const other = d.traveller_id === userId ? d.requester_id : d.traveller_id;
-    return { ...d, title: (d.request_id && titles.get(d.request_id)) || "—", otherName: (other && people.get(other)?.display_name) || "—", iRated: ratedIds.has(d.id) };
+    return { ...d, title: (d.request_id && titles.get(d.request_id)) || "—", otherName: (other && people.get(other)?.display_name) || "—", iRated: ratedIds.has(d.id), pickup: pickupState(pickups?.find((p) => p.deal_id === d.id)) };
   });
 }
 
