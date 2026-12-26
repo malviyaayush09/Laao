@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { routing } from "@/i18n/routing";
+import { EARLY_TAP_SCRIPT } from "@/lib/early-tap";
 import { devanagari, overpass, overpassExt } from "../fonts";
 import "../globals.css";
 
@@ -56,6 +57,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
       className={`${overpass.variable} ${overpassExt.variable} ${devanagari.variable}`}
     >
       <body className="min-h-dvh antialiased">
+        <script dangerouslySetInnerHTML={{ __html: EARLY_TAP_SCRIPT }} />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">
           {t("skipToContent")}
         </a>

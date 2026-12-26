@@ -131,6 +131,8 @@ The owner approved `docs/proposals/pickup-and-bring.md`, including its database 
 - **Off unless `PICKUPS_ENABLED=true`.** On for the practice app and the test site. Keep it off on the live site until a lawyer answers
   `docs/LEGAL_TODO.md` #13.
 - Fixed on the way: joining a circle now re-checks the matches of trips and requests already posted.
+- Fixed on the way: a button tapped before the page's JavaScript arrived did nothing, seen on the test site with Accept and Join circle.
+  `src/lib/early-tap.ts` now holds the tap and repeats it once.
 - `pnpm practice` plays both sides of a pickup and prints an invite link to its practice circle.
 - Not done: creating a circle still needs an admin account, so ordinary users depend on invite links. Hindi text needs a native check.
 - The test site has no scheduled jobs, so the 7-day erasure doesn't run there. Use made-up addresses on it.
