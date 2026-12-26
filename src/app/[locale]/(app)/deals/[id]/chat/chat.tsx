@@ -8,6 +8,7 @@ import { Input, Select } from "@/components/ui/field";
 import { formatInstant } from "@/lib/dates";
 import { MAX_UPLOAD_MB, prepareUpload } from "@/lib/upload";
 import { browserClient } from "@/lib/supabase/browser";
+import { useKeepTyped } from "@/lib/use-keep-typed";
 import { chatImageUrls, markChatRead, sendChatImage, sendMessage } from "@/server/actions/deals";
 import { blockUser, report } from "@/server/actions/social";
 import type { Tables } from "@/server/db/types";
@@ -24,6 +25,7 @@ export function Chat({ dealId, me, otherId, initial, blocked }: { dealId: string
   const t = useTranslations("chat");
   const [messages, setMessages] = useState<Msg[]>(initial);
   const [optimistic, addOptimistic] = useOptimistic(messages, (state, m: Msg) => [...state, m]);
+  const typed = useKeepTyped<HTMLFormElement>();
   const [text, setText] = useState("");
   const [images, setImages] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<string | null>(blocked ? t("blocked") : null);
@@ -115,7 +117,7 @@ export function Chat({ dealId, me, otherId, initial, blocked }: { dealId: string
         <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:px-0">
           {QUICK.map((q) => <Button key={q} variant="secondary" className="shrink-0" onClick={() => send(undefined, q)}>{t(q)}</Button>)}
         </div>
-        <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); send(text); }}>
+        <form ref={typed} className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); send(text); }}>
           <label className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-surface-2" title={t("attach")}>
             <span className="sr-only">{t("attach")}</span>
             <CameraIcon />

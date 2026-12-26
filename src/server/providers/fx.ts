@@ -12,6 +12,9 @@ export const mockFx: FxProvider = {
   },
 };
 
+/** The UAE dirham is pegged at 3.6725 per US dollar (Central Bank of the UAE, since 1997). The ECB doesn't publish it. */
+const AED_PER_USD = 3.6725;
+
 /** Frankfurter (ECB reference rates, free, no key). Converts base→INR quotes into INR per unit. */
 export function frankfurterFx(baseUrl: string): FxProvider {
   return {
@@ -23,6 +26,7 @@ export function frankfurterFx(baseUrl: string): FxProvider {
       for (const [quote, perInr] of Object.entries(body.rates ?? {})) {
         if (perInr > 0) out[quote] = 1 / perInr;
       }
+      if (out.USD && !out.AED) out.AED = out.USD / AED_PER_USD;
       return out;
     },
   };

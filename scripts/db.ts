@@ -13,7 +13,16 @@ import { assertDevDatabase, requireEnv } from "./env";
 import { generateTypes } from "./gen-types";
 
 const dbUrl = requireEnv("SUPABASE_DB_URL");
-assertDevDatabase(dbUrl);
+if (process.env.LAAO_TARGET === "live") {
+  // Only `pnpm live:db` sets this. The live database can be migrated, never reset.
+  const ref = process.env.LAAO_LIVE_PROJECT_REF;
+  if (process.argv[2] !== "push" || !ref || !dbUrl.includes(ref)) {
+    console.error("Refusing: only migrations may run on the live database.");
+    process.exit(1);
+  }
+} else {
+  assertDevDatabase(dbUrl);
+}
 const sql = postgres(dbUrl, { max: 1, onnotice: () => {}, prepare: false, ssl: dbUrl.includes("localhost") ? false : "require" });
 
 async function push(): Promise<void> {

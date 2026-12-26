@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { Link, useRouter } from "@/i18n/navigation";
+import { useKeepTyped } from "@/lib/use-keep-typed";
 import { sendEmailCode, sendPhoneCode, verifyEmailCode, verifyPhoneCode } from "@/server/actions/auth";
 
 type Mode = "email" | "phone";
@@ -12,6 +13,7 @@ type Mode = "email" | "phone";
 export function SignInForm({ phoneEnabled }: { phoneEnabled: boolean }) {
   const t = useTranslations("auth");
   const router = useRouter();
+  const typed = useKeepTyped<HTMLDivElement>();
   const [mode, setMode] = useState<Mode>(phoneEnabled ? "phone" : "email");
   const [target, setTarget] = useState("");
   const [sent, setSent] = useState(false);
@@ -47,7 +49,7 @@ export function SignInForm({ phoneEnabled }: { phoneEnabled: boolean }) {
   }
 
   return (
-    <div className="mt-8 flex flex-col gap-5">
+    <div ref={typed} className="mt-8 flex flex-col gap-5">
       {!sent ? (
         <>
           {phoneEnabled ? (

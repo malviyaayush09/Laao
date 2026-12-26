@@ -8,6 +8,7 @@ import { Checkbox, Field, FormSection, Input, Select, Textarea } from "@/compone
 import { Link, useRouter } from "@/i18n/navigation";
 import { addDays, todayIst } from "@/lib/dates";
 import { formatInr, fromMinor } from "@/lib/money";
+import { useKeepTyped } from "@/lib/use-keep-typed";
 import { createRequest, previewProductLink, type Quote, quoteRequest } from "@/server/actions/requests";
 
 interface Props {
@@ -24,6 +25,7 @@ export function RequestForm({ countries, currencies, cities, categories, default
   const tr = useTranslations("restricted");
   const tt = useTranslations("trip");
   const router = useRouter();
+  const typed = useKeepTyped<HTMLFormElement>();
   const [url, setUrl] = useState("");
   const [fetching, setFetching] = useState(false);
   const [prefilled, setPrefilled] = useState(false);
@@ -97,7 +99,7 @@ export function RequestForm({ countries, currencies, cities, categories, default
   const reasons = (quote?.restricted.reasons ?? []).map((k) => tr(k as never)).join("; ");
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-7" noValidate>
+    <form ref={typed} onSubmit={submit} className="flex flex-col gap-7" noValidate>
       <FormSection title={t("what")}>
       <Field label={t("link")} htmlFor="url" hint={fetching ? t("fetching") : prefilled ? t("prefilled") : t("linkHint")} optionalLabel={tc("optional")}>
         <Input id="url" type="url" inputMode="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} onBlur={() => void autofill(url)}

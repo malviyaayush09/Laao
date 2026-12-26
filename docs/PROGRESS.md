@@ -108,6 +108,15 @@ The owner found the first UI generic. Rebuilt around real route maps; rules in `
 - **Missed in Phase 1:** photo upload on requests. The table and private bucket exist, but there is no upload field and no photo is shown.
   Images found by link autofill are not shown either.
 
+### Going live on Cloudflare (26 Dec 2026)
+
+The owner chose Cloudflare Workers over Vercel (stack change approved). Built with vinext 1.4, which is in beta. `next dev/build/start` still work.
+- Checked on Cloudflare's runtime (workerd), locally: full-deal e2e, early typing, scheduled jobs, real SMTP to Resend's test address.
+- Landing page CPU is about 75 ms on this laptop against the free plan's 10 ms, so plan on Workers Paid ($5/month).
+- Fixed on the way: the live FX source has no AED (derived from the dollar peg); a live site refuses the secrets published in this repo,
+  mock email and mock rates; sign-in codes are limited per visitor; forms keep what was typed before the page was ready.
+- Not checked: real Cloudflare deployment, link autofill with real shops from Workers, Lighthouse on the live site.
+
 ## Phase 2 — Trust and money
 
 - [ ] Razorpay Route behind PaymentProvider: order, held transfer, release, reverse, refund

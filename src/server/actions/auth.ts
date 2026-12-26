@@ -1,23 +1,33 @@
 "use server";
 import { createHash } from "node:crypto";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { serviceClient, userClient } from "@/server/db/clients";
 import { email as emailProvider } from "@/server/providers";
 import { type ActionResult, fail, ok, toFailure } from "./result";
 
 const MAX_CODES_PER_HOUR = 5;
+/** One visitor asking for codes to many addresses is abuse; a shared office or campus network is not. */
+const MAX_CODES_PER_VISITOR_PER_HOUR = 30;
 
 const emailSchema = z.object({ email: z.string().trim().toLowerCase().email().max(254) });
 const phoneSchema = z.object({ phone: z.string().trim().regex(/^\+[1-9]\d{7,14}$/) });
 /** Supabase projects can issue 6–10 digit codes (Auth → OTP length). */
 const codeSchema = z.string().trim().regex(/^\d{6,10}$/);
 
-async function rateLimited(target: string): Promise<boolean> {
+async function visitorLimited(): Promise<boolean> {
+  const h = await headers();
+  // Set by Cloudflare and not forgeable through it; absent when running locally.
+  const ip = h.get("cf-connecting-ip");
+  return ip ? rateLimited(`ip:${ip}`, MAX_CODES_PER_VISITOR_PER_HOUR) : false;
+}
+
+async function rateLimited(target: string, max = MAX_CODES_PER_HOUR): Promise<boolean> {
   const db = serviceClient();
   const hash = createHash("sha256").update(target).digest("hex");
   const since = new Date(Date.now() - 3_600_000).toISOString();
   const { count } = await db.from("auth_code_requests").select("id", { count: "exact", head: true }).eq("target_hash", hash).gte("created_at", since);
-  if ((count ?? 0) >= MAX_CODES_PER_HOUR) return true;
+  if ((count ?? 0) >= max) return true;
   await db.from("auth_code_requests").insert({ target_hash: hash });
   return false;
 }
@@ -29,7 +39,7 @@ async function rateLimited(target: string): Promise<boolean> {
 export async function sendEmailCode(input: { email: string }): Promise<ActionResult> {
   try {
     const { email } = emailSchema.parse(input);
-    if (await rateLimited(`email:${email}`)) return fail("rate_limited");
+    if ((await visitorLimited()) || (await rateLimited(`email:${email}`))) return fail("rate_limited");
     const admin = serviceClient().auth.admin;
     let link = await admin.generateLink({ type: "magiclink", email });
     if (link.error) {
@@ -72,7 +82,7 @@ export async function sendPhoneCode(input: { phone: string }): Promise<ActionRes
   try {
     if (process.env.NEXT_PUBLIC_AUTH_PHONE_ENABLED !== "true") return fail("phone_disabled");
     const { phone } = phoneSchema.parse(input);
-    if (await rateLimited(`phone:${phone}`)) return fail("rate_limited");
+    if ((await visitorLimited()) || (await rateLimited(`phone:${phone}`))) return fail("rate_limited");
     const db = await userClient();
     const { error } = await db.auth.signInWithOtp({ phone });
     if (error) return fail("send_failed");

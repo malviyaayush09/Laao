@@ -5,12 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
 import { Checkbox, Field, Input, Select } from "@/components/ui/field";
 import { Link, useRouter } from "@/i18n/navigation";
+import { useKeepTyped } from "@/lib/use-keep-typed";
 import { completeOnboarding } from "@/server/actions/onboarding";
 
 export function OnboardingForm({ initialName, locale, cities }: { initialName: string; locale: "en" | "hi"; cities: { id: string; name: string }[] }) {
   const t = useTranslations("onboarding");
   const tc = useTranslations("common");
   const router = useRouter();
+  const typed = useKeepTyped<HTMLFormElement>();
   const [step, setStep] = useState(1);
   const [name, setName] = useState(initialName);
   const [city, setCity] = useState("");
@@ -38,7 +40,7 @@ export function OnboardingForm({ initialName, locale, cities }: { initialName: s
   }
 
   return (
-    <form onSubmit={step === 3 ? finish : (e) => { e.preventDefault(); setStep(step + 1); }} className="flex flex-col gap-6">
+    <form ref={typed} onSubmit={step === 3 ? finish : (e) => { e.preventDefault(); setStep(step + 1); }} className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <div className="grid grid-cols-3 gap-1.5" aria-hidden>{[1, 2, 3].map((n) => <span key={n} className={`h-1 rounded-full ${n <= step ? "bg-fg" : "bg-line"}`} />)}</div>
         <p className="text-xs text-muted">{t("step", { current: step, total: 3 })}</p>

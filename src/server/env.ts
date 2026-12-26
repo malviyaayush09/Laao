@@ -26,6 +26,25 @@ const schema = z.object({
 
 export type ServerEnv = z.infer<typeof schema>;
 
+/**
+ * What a live site (APP_ENV=live) may not do: run on the secrets published in this repository, or on mock providers
+ * that would drop sign-in codes and show made-up exchange rates.
+ */
+export function liveProblems(env: Record<string, string | undefined>): string[] {
+  const problems: string[] = [];
+  const secret = (name: string) => {
+    const v = env[name] ?? "";
+    if (v.length < 32 || v.startsWith("dev-")) problems.push(`${name} must be a random value of 32+ characters`);
+  };
+  secret("CRON_SECRET");
+  secret("HANDOVER_CODE_SECRET");
+  if (env.EMAIL_PROVIDER !== "smtp" || !env.SMTP_HOST || !env.SMTP_PASS) problems.push("EMAIL_PROVIDER must be smtp, with SMTP_HOST and SMTP_PASS");
+  if (!env.EMAIL_FROM || /laao\.local|resend\.dev/.test(env.EMAIL_FROM)) problems.push("EMAIL_FROM must be an address on your own verified domain");
+  if (env.FX_PROVIDER !== "frankfurter") problems.push("FX_PROVIDER must be frankfurter");
+  if (!/^https:\/\//.test(env.NEXT_PUBLIC_SITE_URL ?? "")) problems.push("NEXT_PUBLIC_SITE_URL must start with https://");
+  return problems;
+}
+
 let cached: ServerEnv | null = null;
 
 export function serverEnv(): ServerEnv {
@@ -34,8 +53,9 @@ export function serverEnv(): ServerEnv {
   if (!parsed.success) {
     throw new Error(`Invalid server environment: ${parsed.error.issues.map((i) => i.path.join(".")).join(", ")}. See .env.example.`);
   }
-  if (process.env.VERCEL_ENV === "production" && parsed.data.EMAIL_PROVIDER === "mock") {
-    throw new Error("EMAIL_PROVIDER=mock is not allowed in production.");
+  if (process.env.APP_ENV === "live") {
+    const problems = liveProblems(process.env);
+    if (problems.length) throw new Error(`Refusing to run live: ${problems.join("; ")}.`);
   }
   cached = parsed.data;
   return cached;

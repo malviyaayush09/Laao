@@ -63,6 +63,17 @@ select id, 'admin' from auth.users where email = 'you@example.com';
 | `pnpm practice [--clear]` | Practice partner: "Priya" answers your offers so one person can walk a deal from start to finish. Needs a USA to Bengaluru trip |
 | `pnpm cron [job…]` | Run the scheduled jobs against the running app: `sweep-deals`, `purchase-reminders`, `rematch`, `saved-searches`, `fx-refresh` |
 
+## Going live
+
+Laao runs on Cloudflare Workers. The steps are in [`docs/GO-LIVE.md`](docs/GO-LIVE.md).
+
+| Command | What it does |
+|---|---|
+| `pnpm build:vinext && pnpm start:vinext` | Run the app locally on Cloudflare's runtime |
+| `pnpm live:check` | Check `.env.live.local` is complete and safe |
+| `pnpm live:db` | Create or update the live database. It can't be reset, and never gets sample data |
+| `pnpm live:deploy` | Build, check nothing from the practice project is inside, and publish |
+
 ## Layout
 
 ```

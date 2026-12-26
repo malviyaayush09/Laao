@@ -11,3 +11,8 @@ coverage/
 tsconfig.tsbuildinfo
 tests/perf/reports/
 .next-preview/
+.next-cf/
+next-env.d.ts
+/dist/
+.vinext/
+.cloudflare/

@@ -1,0 +1,25 @@
+/** Cloudflare Worker entry: serves the app, and runs the scheduled jobs through the same protected /api/cron routes. */
+import handler from "vinext/server/fetch-handler";
+
+/** Cron expression → jobs. Must match `triggers` in cloudflare.config.ts. Times are UTC. */
+export const SCHEDULE: Record<string, string[]> = {
+  "*/30 * * * *": ["sweep-deals"],
+  "0 */3 * * *": ["saved-searches"],
+  "30 3 * * *": ["fx-refresh", "purchase-reminders"], // 09:00 IST
+  "30 20 * * *": ["rematch"], // 02:00 IST
+};
+
+type Env = Record<string, unknown> & { CRON_SECRET?: string; NEXT_PUBLIC_SITE_URL?: string };
+type Ctx = Parameters<typeof handler.fetch>[2];
+
+const worker = {
+  fetch: handler.fetch,
+  async scheduled(event: { cron: string }, env: Env, ctx: Ctx): Promise<void> {
+    for (const job of SCHEDULE[event.cron] ?? []) {
+      const url = new URL(`/api/cron/${job}`, env.NEXT_PUBLIC_SITE_URL ?? "http://localhost");
+      const res = await handler.fetch(new Request(url, { headers: { authorization: `Bearer ${env.CRON_SECRET ?? ""}` } }), env as never, ctx);
+      console.log(`[cron] ${job} ${res.status} ${await res.text()}`);
+    }
+  },
+};
+export default worker;

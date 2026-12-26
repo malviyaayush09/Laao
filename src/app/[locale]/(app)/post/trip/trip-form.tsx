@@ -8,6 +8,7 @@ import { Checkbox, Field, FormSection, Input, Select, Textarea } from "@/compone
 import { useRouter } from "@/i18n/navigation";
 import { addDays, todayIst } from "@/lib/dates";
 import { formatInr } from "@/lib/money";
+import { useKeepTyped } from "@/lib/use-keep-typed";
 import { createTrip, earningsPreview } from "@/server/actions/trips";
 
 interface Props {
@@ -21,6 +22,7 @@ export function TripForm({ countries, cities, categories, defaultCity }: Props) 
   const t = useTranslations("trip");
   const tc = useTranslations("common");
   const router = useRouter();
+  const typed = useKeepTyped<HTMLFormElement>();
   const [fromCountry, setFromCountry] = useState("");
   const [toCityId, setToCityId] = useState(defaultCity);
   const [arrivalDate, setArrivalDate] = useState("");
@@ -66,7 +68,7 @@ export function TripForm({ countries, cities, categories, defaultCity }: Props) 
   const today = todayIst();
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-7" noValidate>
+    <form ref={typed} onSubmit={submit} className="flex flex-col gap-7" noValidate>
       <section aria-live="polite" className="bleed inline-only bg-sea px-4 py-5 lg:px-6" data-testid="earnings-preview">
         {preview ? (
           <>
