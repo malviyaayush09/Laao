@@ -17,3 +17,5 @@ source. Nothing in this file is legal advice.
 | 10 | Whether the marketplace model needs escrow or a payment-aggregator arrangement (Razorpay Route vs RazorpayX Escrow+) | Spec asks to confirm with Razorpay | Razorpay and a lawyer | open (Phase 2) |
 | 11 | GST on the platform fee, and TCS for e-commerce operators (GST s.52), TDS under s.194-O | Not designed yet | CA | open (before any fee is charged) |
 | 12 | DLT registration for SMS OTP sender ID and templates (TRAI) | Needed for production phone OTP | SMS vendor | open |
+| 13 | Carrying an item someone else already owns, for a reward ("pick up and bring"). Is it treated differently from buying for a third party (#7)? What is the traveller's liability if something illegal is found, and does an opened, listed and photographed item change it? Do export rules in the pickup country apply? | Proposal only: `docs/proposals/pickup-and-bring.md` | Customs lawyer, before the feature is live | open |
+| 14 | Storing the giver's name, phone and address when they have no account and gave no consent to Laao | Proposal: the shopper confirms permission; erased 7 days after the deal | Lawyer (DPDP) | open |

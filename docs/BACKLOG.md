@@ -14,3 +14,4 @@
 | Google sign-in (OAuth callback route + button) | Optional in the P1 spec; email code works without a Google Cloud project | Phase 1 |
 | Hindi translation of the legal pages | Legal text is English DRAFT pending lawyer review | Phase 1 |
 | Request visibility selector (circles-only requests) | Trips have it; requests post as public in P1 | Phase 1 |
+| Pick up and bring: collect an already-bought item from someone abroad | Asked for by the owner. Travellers risk no money, but carry a stranger's item. Design: `proposals/pickup-and-bring.md` | Owner, 26 Dec 2026 |
