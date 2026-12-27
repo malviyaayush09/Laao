@@ -141,6 +141,28 @@ try {
     })));
   }
   if (run("shots")) lap("shots done");
+  // Every route at desktop and phone width, for a design audit. Runs only when asked for by name.
+  if (only.includes("audit")) {
+    await db.from("user_roles").insert({ user_id: me, role: "admin" });
+    const more: [string, string][] = [
+      ["post", "/post"], ["user", `/u/${priya}`], ["notifications", "/notifications"], ["settings-notifications", "/settings/notifications"], ["settings-privacy", "/settings/privacy"],
+      ["legal", "/legal"], ["legal-safety", "/legal/safety"], ["admin", "/admin"], ["admin-metrics", "/admin/metrics"], ["admin-moderation", "/admin/moderation"], ["not-found", "/nothing-here"],
+      ["explore-empty", "/explore?from=JP&to=kochi"],
+    ];
+    const out = await browser.newContext({ baseURL: BASE });
+    const anon: [string, string][] = [["landing", "/"], ["sign-in", "/sign-in"], ["guide-signed-out", "/guide"]];
+    await inPool([...urls, ...more, ...anon], 4, async ([name, url]) => {
+      const p = await (anon.some(([n]) => n === name) ? out : ctx).newPage();
+      for (const [w, h] of [[1440, 900], [375, 812]] as const) {
+        await p.setViewportSize({ width: w, height: h });
+        await p.goto(url); await settle(p);
+        if (name === "landing") await p.waitForTimeout(1500);
+        await p.screenshot({ path: `${OUT}/${name}-${w}.png`, fullPage: false });
+      }
+      await p.close();
+    });
+    lap("audit done");
+  }
   if (run("overflow")) {
     const bad: string[] = [];
     await inPool([...urls, ["landing", "/"] as [string, string]], 5, async ([name, url]) => {
