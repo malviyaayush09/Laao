@@ -17,7 +17,8 @@ White tags are for two choices of equal weight. Everything else is an underlined
 `Suitcase` is a trip, and is taller with more spare kilos. No icons, no emoji.
 
 **Type.** Special Gothic for reading, Special Gothic Expanded One for names of things and the one big figure, Anek Devanagari for Hindi.
-All self-hosted, SIL Open Font Licence. Sizes 14, 16, 17, 21, 27, 46, 96. Sentence case. Numbers are tabular.
+All self-hosted, SIL Open Font Licence. The two main files are in `src/app/fonts.ts`; files that cover only some letters (rupee, accents, Hindi) must go in `src/app/fonts.css`, because the Cloudflare build breaks `unicode-range` in next/font.
+Sizes 14, 16, 17, 21, 27, 46, 96. Sentence case. Numbers are tabular.
 
 **Shape and depth.** The case is very round, tags and paper are cut square, fields are barely rounded. Only things lying in the bag cast a shadow.
 

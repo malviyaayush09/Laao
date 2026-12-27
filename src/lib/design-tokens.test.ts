@@ -17,6 +17,10 @@ describe("design tokens", () => {
     expect(found).toEqual([]);
   });
 
+  it("keep part-coverage fonts in fonts.css, where the Cloudflare build leaves them whole", () => {
+    expect(readFileSync("src/app/fonts.ts", "utf8")).not.toMatch(/unicode-range|declarations/);
+  });
+
   it("match the colours the phone's status bar is given", () => {
     const css = readFileSync("src/app/tokens.css", "utf8");
     const night = css.slice(css.indexOf(':root[data-theme="dark"]'));

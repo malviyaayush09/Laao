@@ -76,8 +76,8 @@
 
 @theme static {
   /* The small sets come first: each only claims its own letters, and the stand-in behind the main face would otherwise take them. */
-  --font-sans: var(--face-text-rupee), var(--face-text-ext), var(--face-hindi), var(--face-text), Arial, sans-serif;
-  --font-wide: var(--face-wide-rupee), var(--face-wide-ext), var(--face-hindi-wide), var(--face-wide), Arial, sans-serif;
+  --font-sans: "Laao Text Rupee", "Laao Text Ext", "Laao Hindi", var(--face-text), sans-serif;
+  --font-wide: "Laao Wide Rupee", "Laao Wide Ext", "Laao Hindi Wide", var(--face-wide), sans-serif;
 
   /* Spacing: multiples of 4 px. */
   --spacing: 0.25rem;

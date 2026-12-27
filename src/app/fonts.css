@@ -1,0 +1,19 @@
+/* Font files that cover only some letters. They are written here, not in fonts.ts, because the Cloudflare build (vinext) splits
+   next/font's unicode-range from its file and adds "sans-serif" after every family, which made Arial win over our own letters. */
+
+/* The rupee sign, missing from both Special Gothic fonts' main files. */
+@font-face { font-family: "Laao Text Rupee"; src: url("./fonts/gothic-text-rupee.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+20B9; }
+@font-face { font-family: "Laao Wide Rupee"; src: url("./fonts/gothic-wide-rupee.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+20B9; }
+
+/* Accented names. Fetched only when a page needs a letter from them. */
+@font-face { font-family: "Laao Text Ext"; src: url("./fonts/gothic-text-ext.woff2") format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+100-24F, U+1E00-1EFF; }
+@font-face { font-family: "Laao Wide Ext"; src: url("./fonts/gothic-wide-ext.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+100-24F, U+1E00-1EFF; }
+
+/* Hindi, in the two weights that sit level with the Latin. */
+@font-face { font-family: "Laao Hindi"; src: url("./fonts/anek-devanagari-500.woff2") format("woff2"); font-weight: 400 599; font-display: swap; unicode-range: U+900-97F, U+25CC; }
+@font-face { font-family: "Laao Hindi"; src: url("./fonts/anek-devanagari-800.woff2") format("woff2"); font-weight: 600 700; font-display: swap; unicode-range: U+900-97F, U+25CC; }
+@font-face { font-family: "Laao Hindi Wide"; src: url("./fonts/anek-devanagari-800.woff2") format("woff2"); font-weight: 400; font-display: swap; unicode-range: U+900-97F, U+25CC; }
+
+/* Arial stretched to the size of our fonts, so nothing jumps while they load. */
+@font-face { font-family: "Laao Text Fallback"; src: local("Arial"); ascent-override: 105.94%; descent-override: 31.1%; line-gap-override: 0%; size-adjust: 94.86%; }
+@font-face { font-family: "Laao Wide Fallback"; src: local("Arial"); ascent-override: 75.21%; descent-override: 22.08%; line-gap-override: 0%; size-adjust: 133.63%; }
