@@ -165,7 +165,8 @@ Email codes reach only the owner until a domain is verified in Resend, so the ow
 - `/api/auth/google` starts it, `/api/auth/callback` finishes it. Invites survive the trip, and Google's name fills in the first onboarding step.
 - The button is hidden unless `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=true`.
 - Checked with a stand-in for Google (`tests/e2e/google.spec.ts`) on Next.js and on Cloudflare's runtime.
-- Not checked: the real Google, which needs the owner's client ID and secret in Supabase.
+- On for the practice app and the test site. The owner signed in with a real Google account on the test site (27 Dec 2026).
+- Google's screen names the Supabase address, not Laao, until there is a domain and Google has checked the brand.
 
 ## Phase 2 — Trust and money
 
