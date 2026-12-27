@@ -24,10 +24,12 @@ export function Pwa() {
   }, []);
   if (!evt) return null;
   return (
-    <div role="dialog" aria-label={t("install")} className="fixed inset-x-3 bottom-24 z-40 flex items-center gap-3 rounded-2xl border-2 border-fg/80 bg-surface p-3 shadow-lg lg:bottom-4 lg:left-auto lg:w-96">
-      <p className="flex-1 text-sm">{t("installHint")}</p>
-      <Button size="sm" variant="ghost" onClick={() => { localStorage.setItem("laao-install-dismissed", "1"); setEvt(null); }}>{t("dismiss")}</Button>
-      <Button size="sm" onClick={async () => { await evt.prompt(); setEvt(null); }}>{t("install")}</Button>
+    <div role="dialog" aria-label={t("install")} className="paper sheet float fixed inset-x-3 bottom-20 z-40 flex flex-col gap-3 lg:bottom-6 lg:left-auto lg:right-6 lg:w-96">
+      <p className="font-bold">{t("installHint")}</p>
+      <div className="acts">
+        <Button onClick={async () => { await evt.prompt(); setEvt(null); }}>{t("install")}</Button>
+        <Button variant="word" onClick={() => { localStorage.setItem("laao-install-dismissed", "1"); setEvt(null); }}>{t("dismiss")}</Button>
+      </div>
     </div>
   );
 }

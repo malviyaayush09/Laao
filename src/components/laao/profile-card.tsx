@@ -1,52 +1,44 @@
 import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/card";
 import { formatInstant } from "@/lib/dates";
 import type { Tables } from "@/server/db/types";
 import type { TrustLine } from "@/server/trust/score";
-import { CheckIcon, ChevronRightIcon } from "./icons";
+import { Case } from "./case";
 
-/** Public profile: badges, trust score with breakdown, deals, ratings, member since. */
-export async function ProfileCard({ profile, badges, improve }: { profile: Tables<"profiles">; badges: string[]; improve?: TrustLine[] }) {
-  const t = await getTranslations("profile");
-  const tt = await getTranslations("trust");
-  const tc = await getTranslations("common");
+/** A person: their name in the lining like an owner's label, and the one number strangers decide by. */
+export async function ProfileCard({ profile, badges, improve, children }: { profile: Tables<"profiles">; badges: string[]; improve?: TrustLine[]; children?: ReactNode }) {
+  const [t, tt, tc, tci] = await Promise.all([getTranslations("profile"), getTranslations("trust"), getTranslations("common"), getTranslations("circles")]);
   const breakdown = (profile.trust_breakdown as unknown as TrustLine[]) ?? [];
-  const score = profile.trust_score;
+  const lines = (list: TrustLine[]) => (
+    <dl className="sum">{list.map((l) => <div key={l.key}><dt>{tt(l.key as never)}</dt><dd>{l.points > 0 ? `+${l.points}` : l.points}</dd></div>)}</dl>
+  );
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="flex flex-wrap items-center gap-3 text-xl">{profile.display_name || "—"}{profile.is_sample ? <Badge tone="sample">{tc("sample")}</Badge> : null}</h1>
-        <p className="mt-1 text-sm text-muted">{t("memberSince", { date: formatInstant(profile.created_at).split(",")[0] ?? "" })}</p>
-        {profile.bio ? <p className="mt-3">{profile.bio}</p> : null}
-      </header>
-      <section className="flex flex-col gap-3">
-        <div className="flex items-end justify-between gap-4">
-          <h2 className="text-lg">{t("trustScore")}</h2>
-          <p className="text-2xl font-extrabold tabular-nums leading-none" data-testid="trust-score">{score}<span className="text-sm font-normal text-muted"> / 100</span></p>
+    <Case inner="flex flex-col gap-6">
+      <div>
+        <h1 className="title">{profile.display_name || tci("someone")}</h1>
+        {profile.is_sample ? <p className="mt-2"><Badge tone="sample">{tc("sample")}</Badge></p> : null}
+        {profile.bio ? <p className="mt-3 max-w-(--measure) text-lg">{profile.bio}</p> : null}
+      </div>
+      <div className="flex flex-wrap items-end gap-x-5 gap-y-1">
+        <p className="huge" data-testid="trust-score">{profile.trust_score}</p>
+        <h2 className="pb-1 text-lg font-semibold lg:pb-2">{t("trustScore")}<span className="block text-base font-normal text-quiet">{t("outOf")}</span></h2>
+      </div>
+      <div className="flex max-w-(--measure) flex-col gap-2">
+        {badges.length ? <p className="text-lg">{t("checked")} <strong>{badges.map((b) => t(`badge_${b}` as never)).join(", ")}</strong></p> : null}
+        <p>
+          {t("dealsCompleted", { count: profile.deals_completed })}. {profile.rating_count >= 1 && profile.avg_rating !== null ? t("rating", { avg: Number(profile.avg_rating), count: profile.rating_count }) : t("noRatings")}.{" "}
+          {profile.median_response_minutes ? `${t("responseTime", { minutes: profile.median_response_minutes })}. ` : ""}{t("memberSince", { date: formatInstant(profile.created_at).split(",")[0] ?? "" })}.
+        </p>
+      </div>
+      {children}
+      <details className="group">
+        <summary className="word"><span className="group-open:hidden">{t("breakdown")}</span><span className="hidden group-open:inline">{tc("close")}</span></summary>
+        <div className="grid gap-x-16 gap-y-6 pt-3 lg:grid-cols-2">
+          <section><h3 className="font-bold">{t("breakdown")}</h3>{lines(breakdown)}</section>
+          {improve?.length ? <section><h3 className="font-bold">{t("raiseIt")}</h3>{lines(improve)}</section> : null}
         </div>
-        <div className="h-2.5 overflow-hidden rounded-full bg-surface-2" aria-hidden><div className="h-full rounded-full bg-fg" style={{ width: `${score}%` }} /></div>
-        <p className="text-sm">{t("dealsCompleted", { count: profile.deals_completed })}. {profile.rating_count >= 1 && profile.avg_rating !== null ? t("rating", { avg: Number(profile.avg_rating), count: profile.rating_count }) : t("noRatings")}.</p>
-        {profile.median_response_minutes ? <p className="text-sm text-muted">{t("responseTime", { minutes: profile.median_response_minutes })}</p> : null}
-        {badges.length ? (
-          <ul className="flex flex-wrap gap-2" aria-label={t("badges")}>
-            {badges.map((b) => <li key={b}><Badge tone="ok"><CheckIcon width={14} height={14} />{t(`badge_${b}` as never)}</Badge></li>)}
-          </ul>
-        ) : null}
-        <details className="group">
-          <summary className="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold">{t("breakdown")}<ChevronRightIcon width={18} height={18} className="transition-transform group-open:rotate-90" /></summary>
-          <dl className="text-sm">
-            {breakdown.map((l) => <div key={l.key} className="flex justify-between py-1"><dt>{tt(l.key as never)}</dt><dd className="font-semibold tabular-nums">{l.points > 0 ? `+${l.points}` : l.points}</dd></div>)}
-          </dl>
-          {improve?.length ? (
-            <>
-              <h3 className="mt-4 text-sm">{t("raiseIt")}</h3>
-              <dl className="text-sm text-muted">
-                {improve.map((l) => <div key={l.key} className="flex justify-between py-1"><dt>{tt(l.key as never)}</dt><dd className="tabular-nums">+{l.points}</dd></div>)}
-              </dl>
-            </>
-          ) : null}
-        </details>
-      </section>
-    </div>
+      </details>
+    </Case>
   );
 }

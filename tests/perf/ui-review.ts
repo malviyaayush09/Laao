@@ -2,8 +2,9 @@
  * Design review: screenshots of the main screens (phone, dark, desktop) and a horizontal-overflow audit at 360–1920 px.
  * Creates two throwaway users with a trip, a request and a deal, and deletes them afterwards.
  * Needs a running production build with EMAIL_PROVIDER=mock:  REVIEW_BASE=http://localhost:3100 pnpm tsx tests/perf/ui-review.ts [shots] [overflow]
+ * `keep` saves the login and page list for look.ts and leaves the users in place; the next run removes them.
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { bigPhoto, onboard, signIn } from "../e2e/helpers";
@@ -113,6 +114,24 @@ try {
   ];
   const state = await ctx.storageState();
   lap("data ready");
+  if (only.includes("keep")) {
+    await db.from("user_roles").insert({ user_id: me, role: "admin" });
+    // Somebody who has just joined, for the empty states, and somebody part-way through joining.
+    const freshCtx = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 } });
+    const freshPage = await freshCtx.newPage();
+    await signIn(freshPage, `ui-n-${tag}@laao.test`);
+    const joining = await freshCtx.storageState();
+    const newCtx = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 } });
+    const newPage = await newCtx.newPage();
+    await signIn(newPage, `ui-e-${tag}@laao.test`);
+    await onboard(newPage, "Meera");
+    const fresh = await newCtx.storageState();
+    const extra: [string, string][] = [["post", "/post"], ["user", `/u/${priya}`], ["notifications", "/notifications"], ["settings-notifications", "/settings/notifications"], ["settings-privacy", "/settings/privacy"],
+      ["admin", "/admin"], ["admin-metrics", "/admin/metrics"], ["admin-moderation", "/admin/moderation"], ["explore-empty", "/explore?from=JP&to=kochi"], ["trip-other", `/trips/${priyaTrip}`]];
+    mkdirSync("tests/perf/reports/look", { recursive: true });
+    writeFileSync("tests/perf/reports/look/state.json", JSON.stringify({ state, joining, fresh, urls: [...urls, ...extra] }));
+    lap("kept");
+  }
   const settle = async (p: Page) => { await p.waitForLoadState("load"); await p.waitForFunction(() => !document.querySelector("[aria-busy=true]")); await p.waitForTimeout(250); };
   const inPool = async <T>(xs: T[], n: number, f: (x: T) => Promise<void>) => { const q = [...xs]; await Promise.all(Array.from({ length: n }, async () => { for (let x = q.shift(); x !== undefined; x = q.shift()) await f(x); })); };
 
@@ -182,6 +201,7 @@ try {
   }
 } finally {
   await browser.close();
+  if (only.includes("keep")) process.exit(0);
   const mine = [...new Set(ids.filter(Boolean))];
   await Promise.all([db.from("trips").delete().in("traveller_id", mine), db.from("requests").delete().in("requester_id", mine)]);
   if (photoPaths.length) await db.storage.from("pickup-photos").remove(photoPaths);

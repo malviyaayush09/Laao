@@ -1,0 +1,130 @@
+/*
+ * Laao design tokens: the only file with raw colours and sizes. Everything else refers to these names.
+ * (Two exceptions the browser forces on us: src/lib/theme-color.ts for the phone's status bar, and Google's own logo colours.)
+ *
+ * The Bag: a deal is something lying in a suitcase.
+ *   shell    the outside of the bag: the menu, and things not packed yet
+ *   lining   the open bag: the trip or deal you are working on, and anything you fill in
+ *   paper    receipts, customs forms, rules: things you read and check
+ *   tag      a yellow luggage tag. The next thing to do hangs on one, and so does every main button.
+ */
+:root {
+  --wine: #4a1220;
+  --wine-deep: #390c17;
+  --pink: #f3cdc6;
+  --tag: #ffd94a;
+  --tag-over: #ffe88f;
+  --tag-ink: #2b0a12;
+  --white: #ffffff;
+  --stitch: #8d4a56;
+  --strap: #b9606c;
+  --strap-edge: #a44f5b;
+  --steel: #e3dcd9;
+  --steel-edge: #b9aeab;
+  --alarm-fill: #c22a12;
+  --done-fill: #1f6b3f;
+
+  /* The three surfaces, by role. */
+  --shell-ground: var(--wine);   --shell-deep: var(--wine-deep);
+  --shell-ink: #fff6f3;          --shell-quiet: #eab9b1;   --shell-rule: #74323f;  --shell-field: #390c17;  --shell-edge: #c08b93;  --shell-alarm: #ffb7a6;  --shell-done: #a5dcb5;
+  --lining-ground: var(--pink);
+  --lining-ink: var(--wine);     --lining-quiet: #792c3d;  --lining-rule: #d99f97;  --lining-field: #fffaf8; --lining-edge: #8a4552; --lining-alarm: #9c1a08; --lining-done: #17563a;
+  --lining-shade: #7a2a3a;
+  --paper-ground: #fffaf7;
+  --paper-ink: #2b0a12;          --paper-quiet: #6d4850;   --paper-rule: #e2cfca;  --paper-field: #ffffff;  --paper-edge: #8a6068;  --paper-alarm: #a81d0a;  --paper-done: #17603a;
+  --slip: var(--white);
+  --slip-ink: var(--tag-ink);
+
+  /* Things people carry. */
+  --art-white: #ffffff;  --art-pale: #f1eeee;  --art-grey: #cbc2c2;  --art-steel: #aab4bb;  --art-dark: #39424b;  --art-black: #20252b;
+  --art-page: #dfe1da;   --art-print: #6d7069; --art-blue: #28527a;  --art-blue-deep: #1d3f60; --art-denim: #45658a; --art-denim-deep: #3b5877;
+  --art-ochre: #c9842a;  --art-sand: #e9dcc6;  --art-tan: #b5713a;   --art-kraft: #c79a63; --art-kraft-deep: #a97b45;
+  --art-red: #c7352b;    --art-red-light: #dc4a3e; --art-green: #4e9c62; --art-green-deep: #2f6e53; --art-teal: #2d7f86; --art-rose: #e79aa6; --art-brown: #5b3423;
+  --art-shadow: #6d2032;
+  color-scheme: dark;
+}
+
+/* Night: the same bag with the lights down. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --wine: #23080f; --wine-deep: #170509; --stitch: #6d3742; --strap: #7d3a47; --strap-edge: #69303b; --steel: #b3a9a6; --steel-edge: #857b78;
+    --shell-rule: #54222d; --shell-field: #170509; --shell-quiet: #d9aaa3;
+    --lining-ground: #5b2130; --lining-ink: #ffeae5; --lining-quiet: #edbdb5; --lining-rule: #854453; --lining-field: #3b111c; --lining-edge: #d79ca3; --lining-alarm: #ffc0b1; --lining-done: #b4e3c1; --lining-shade: #1f060d;
+    --paper-ground: #371721; --paper-ink: #fbeae6; --paper-quiet: #dcb4ae; --paper-rule: #61323d; --paper-field: #23080f; --paper-edge: #b98089; --paper-alarm: #ffc0b1; --paper-done: #b4e3c1;
+    --slip: #ffeae5;
+  }
+}
+:root[data-theme="dark"] {
+  --wine: #23080f; --wine-deep: #170509; --stitch: #6d3742; --strap: #7d3a47; --strap-edge: #69303b; --steel: #b3a9a6; --steel-edge: #857b78;
+  --shell-rule: #54222d; --shell-field: #170509; --shell-quiet: #d9aaa3;
+  --lining-ground: #5b2130; --lining-ink: #ffeae5; --lining-quiet: #edbdb5; --lining-rule: #854453; --lining-field: #3b111c; --lining-edge: #d79ca3; --lining-alarm: #ffc0b1; --lining-done: #b4e3c1; --lining-shade: #1f060d;
+  --paper-ground: #371721; --paper-ink: #fbeae6; --paper-quiet: #dcb4ae; --paper-rule: #61323d; --paper-field: #23080f; --paper-edge: #b98089; --paper-alarm: #ffc0b1; --paper-done: #b4e3c1;
+  --slip: #ffeae5;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-ground: var(--ground);
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-rule: var(--rule);
+  --color-edge: var(--edge);
+  --color-alarm: var(--alarm);
+  --color-done: var(--done);
+  --color-tag: var(--tag);
+}
+
+@theme static {
+  /* The small sets come first: each only claims its own letters, and the stand-in behind the main face would otherwise take them. */
+  --font-sans: var(--face-text-rupee), var(--face-text-ext), var(--face-hindi), var(--face-text), Arial, sans-serif;
+  --font-wide: var(--face-wide-rupee), var(--face-wide-ext), var(--face-hindi-wide), var(--face-wide), Arial, sans-serif;
+
+  /* Spacing: multiples of 4 px. */
+  --spacing: 0.25rem;
+
+  /* Type: 14, 16, 17, 21, 27, 46, 96. The last is for the one figure a page is about. */
+  --text-*: initial;
+  --text-xs: 0.875rem;    --text-xs--line-height: 1.35;
+  --text-sm: 1rem;        --text-sm--line-height: 1.4;
+  --text-base: 1.0625rem; --text-base--line-height: 1.42;
+  --text-lg: 1.3125rem;   --text-lg--line-height: 1.25;
+  --text-xl: 1.6875rem;   --text-xl--line-height: 1.1;
+  --text-2xl: 2.875rem;   --text-2xl--line-height: 1.03;
+  --text-3xl: 6rem;        --text-3xl--line-height: 0.9;
+
+  /* Radius: a suitcase is round-cornered and what's written on card is cut square. Nothing sits in between by habit. */
+  --radius-*: initial;
+  --radius-field: 0.375rem;
+  --radius-photo: 0.75rem;
+
+  /* Elevation: only what lies in the bag casts a shadow. */
+  --shadow-*: initial;
+}
+
+:root {
+  --gutter: clamp(1rem, 2.8vw, 2.5rem);
+  --tap: 2.75rem;
+  --control: 3rem;
+  --bar-height: 4.75rem;
+  --dock-height: 4rem;
+  --measure: 66ch;
+  --form: 38rem;
+  --page-max: 100rem;
+
+  --case-radius: 2.5rem;
+  --case-rim: 0.8125rem;
+  --stitch-width: 0.1875rem;
+  --lining-pad: 1.25rem;
+  --strap-height: 1.25rem;
+  --stroke: 0.125rem;
+  --hole: 0.6875rem;
+  --nose: 1.25rem;
+  --lie: 0 0.4375rem 0.3125rem color-mix(in srgb, var(--art-shadow) 33%, transparent);
+
+  --quick: 160ms;
+  --move: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+@media (min-width: 64rem) {
+  :root { --case-radius: 3.625rem; --case-rim: 1.25rem; --stitch-width: 0.25rem; --lining-pad: 2.375rem; --strap-height: 2.125rem; }
+}

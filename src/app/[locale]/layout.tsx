@@ -6,7 +6,8 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { routing } from "@/i18n/routing";
 import { EARLY_TAP_SCRIPT } from "@/lib/early-tap";
-import { devanagari, overpass, overpassExt } from "../fonts";
+import { THEME_COLOR } from "@/lib/theme-color";
+import { fontVariables } from "../fonts";
 import "../globals.css";
 
 const CLIENT_NAMESPACES = [
@@ -22,19 +23,19 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "meta" });
   return {
-    title: { default: t("title"), template: "%s · Laao" },
+    title: { default: t("title"), template: "%s, Laao" },
     description: t("description"),
     applicationName: "Laao",
     manifest: "/manifest.webmanifest",
     icons: { icon: "/icons/icon.svg", apple: "/icons/icon-192.png" },
-    appleWebApp: { capable: true, title: "Laao", statusBarStyle: "default" },
+    appleWebApp: { capable: true, title: "Laao", statusBarStyle: "black" },
   };
 }
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbfbf2" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d1c24" },
+    { media: "(prefers-color-scheme: light)", color: THEME_COLOR.shell },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLOR.shellDark },
   ],
   width: "device-width",
   initialScale: 1,
@@ -54,11 +55,11 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     <html
       lang={locale}
       data-theme={theme === "light" || theme === "dark" ? theme : undefined}
-      className={`${overpass.variable} ${overpassExt.variable} ${devanagari.variable}`}
+      className={fontVariables}
     >
       <body className="min-h-dvh antialiased">
         <script dangerouslySetInnerHTML={{ __html: EARLY_TAP_SCRIPT }} />
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-3">
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:bg-ink focus:p-3 focus:text-ground">
           {t("skipToContent")}
         </a>
         <NextIntlClientProvider messages={clientMessages}>{children}</NextIntlClientProvider>

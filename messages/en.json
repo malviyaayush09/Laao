@@ -35,7 +35,8 @@
     "pageFailed": "This page didn’t load",
     "pageFailedHint": "Nothing you saved is lost. Try again, or go back home.",
     "tryAgain": "Try again",
-    "goHome": "Go home"
+    "goHome": "Go home",
+    "saved": "Saved"
   },
   "nav": {
     "home": "Home",
@@ -48,7 +49,8 @@
     "admin": "Admin",
     "circles": "Circles",
     "primary": "Main",
-    "guide": "How it works"
+    "guide": "How it works",
+    "news": "{count} new"
   },
   "landing": {
     "headline": "Someone is already flying home with space in their bag.",
@@ -133,7 +135,15 @@
     "newPost": "What’s next?",
     "matchesFor": "Best matches for you",
     "map": "Who’s flying where",
-    "mapHint": "Open trips and requests by country"
+    "mapHint": "Open trips and requests by country",
+    "yourBag": "Your bag",
+    "landOn": "You land on {date}.",
+    "bagEmpty": "Nothing packed yet. Pick something that fits and offer to carry it.",
+    "coming": "Coming to you",
+    "spare": "spare on this trip",
+    "wouldFit": "These would fit",
+    "flying": "Flying your way",
+    "elsewhere": "In someone else’s bag"
   },
   "explore": {
     "title": "Explore",
@@ -154,10 +164,11 @@
     "saved": "Search saved. We will tell you when something new matches.",
     "savedSearches": "Saved searches",
     "removeSearch": "Remove",
-    "empty": "Nothing here yet. Try a wider date range, or post a {kind} so others can find you.",
     "any": "Any",
     "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
-    "filters": "Filters"
+    "filters": "Filters",
+    "emptyTrips": "No trips here yet. Try a wider date range, or post a request so travellers can find you.",
+    "emptyRequests": "No requests here yet. Try a wider date range, or post a trip so shoppers can find you."
   },
   "post": {
     "title": "What are you posting?",
@@ -226,7 +237,7 @@
   "request": {
     "formTitle": "Post a request",
     "link": "Product link",
-    "linkHint": "Paste a link to prefill — or just type the item below",
+    "linkHint": "Paste a link and we fill in what we can, or type it below",
     "fetching": "Looking up the product…",
     "prefilled": "Prefilled from the link. Check everything before posting.",
     "title": "What do you want?",
@@ -440,7 +451,8 @@
     "locked": "Chat opens when both sides accept the deal.",
     "photoTooBig": "This photo is {size} MB and the limit is {max} MB. Try a screenshot of it.",
     "photoType": "Choose a JPG, PNG or WebP photo.",
-    "sendFailed": "That didn’t send. Check your connection and try again."
+    "sendFailed": "That didn’t send. Check your connection and try again.",
+    "photo": "Photo"
   },
   "profile": {
     "title": "Profile",
@@ -465,7 +477,9 @@
     "yourTrips": "Your trips",
     "yourRequests": "Your requests",
     "noTrips": "No trips yet. Post one to start earning.",
-    "noRequests": "No requests yet. Post one to get something brought home."
+    "noRequests": "No requests yet. Post one to get something brought home.",
+    "outOf": "out of 100",
+    "checked": "Checked:"
   },
   "trust": {
     "base": "Starting score",
@@ -487,7 +501,7 @@
     "title": "Circles",
     "intro": "A circle is a private group, such as your family, flat, office or college. People in it can see each other’s circle-only posts and pick things up for each other.",
     "yours": "Your circles",
-    "none": "You’re not in a circle yet. Start one below, or ask a friend for their invite link.",
+    "none": "You’re not in a circle yet. Start one here, or ask a friend for their invite link.",
     "members": "{count, plural, one {# member} other {# members}}",
     "youRunIt": "you run it",
     "runsIt": "runs this circle",
@@ -620,18 +634,27 @@
     "metric_requests": "Open requests",
     "metric_matches": "Matches",
     "metric_deals": "Deals",
-    "metric_ratio": "Traveller : shopper ratio",
-    "metric_conversion": "Match → deal conversion",
+    "metric_ratio": "Travellers to shoppers",
+    "metric_conversion": "Match to deal conversion",
     "metric_ttfm": "Median time to first match",
     "metric_gmv": "GMV (completed item value)",
     "metric_take": "Take (fees)",
     "metric_disputes": "Dispute rate",
     "perCorridor": "Per corridor",
     "corridor": "Corridor",
-    "notAdmin": "You need admin access for this page."
+    "notAdmin": "You need admin access for this page.",
+    "none": "None yet",
+    "newRow": "Add a row",
+    "restrictedItem": "Restricted item",
+    "deal": "Open deal",
+    "table_customs_rules": "Customs rules",
+    "table_duty_rates": "Duty rates",
+    "table_restricted_items": "Restricted items",
+    "table_city_aliases": "City names",
+    "table_fees_config": "Fees"
   },
   "legal": {
-    "draft": "DRAFT — for lawyer review. Not legal advice.",
+    "draft": "Draft for a lawyer to review. Not legal advice.",
     "index": "Legal and safety",
     "terms": "Terms of use",
     "privacy": "Privacy policy",
@@ -639,7 +662,8 @@
     "customs": "Customs basics",
     "safety": "Handover safety guide",
     "payments": "How payments work",
-    "community": "Community rules"
+    "community": "Community rules",
+    "others": "More to read"
   },
   "categories": {
     "electronics": "Electronics",
@@ -671,7 +695,8 @@
     "plants_seeds": "seeds and plants need quarantine clearance",
     "food_animal": "meat and dairy may be stopped at customs",
     "batteries": "loose lithium batteries must be in cabin baggage",
-    "radio": "radio transmitters need a licence"
+    "radio": "radio transmitters need a licence",
+    "seeList": "See the list"
   },
   "allowance": {
     "title": "Customs allowance",
@@ -803,7 +828,6 @@
     "returnWait": "Arrange with {name} how to return it. The deal ends when they confirm they have it.",
     "returnAsk": "{name} can’t bring it and is returning it. Confirm only when it’s back.",
     "returnConfirm": "It’s been returned",
-    "rewardOnly": "the reward only",
     "photosAt": "Photos from the pickup",
     "photoAlt": "Pickup photo {n}",
     "qtyLabel": "How many",

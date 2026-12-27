@@ -1,27 +1,18 @@
-import { cva, type VariantProps } from "class-variance-authority";
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-/** Primary is magenta and appears once per screen. Everything else is ink. */
-export const buttonVariants = cva(
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-[background-color,filter] duration-150 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted",
-  {
-    variants: {
-      variant: {
-        primary: "bg-accent text-accent-fg hover:brightness-90",
-        ink: "bg-fg text-bg hover:brightness-125",
-        secondary: "bg-surface-2 text-fg hover:bg-line",
-        ghost: "px-0 text-fg underline decoration-control underline-offset-4 hover:decoration-fg",
-        danger: "px-0 text-warn underline decoration-warn/50 underline-offset-4 hover:decoration-warn",
-      },
-      size: { md: "", sm: "", full: "min-h-13 w-full text-base" },
-    },
-    defaultVariants: { variant: "primary", size: "md" },
-  },
-);
+/**
+ * primary    a yellow luggage tag: the one thing that moves this on
+ * secondary  a white tag, when two choices weigh the same
+ * word       everything else: an underlined word
+ * alarm      a word that ends or deletes something
+ */
+const VARIANT = { primary: "tag act", secondary: "tag tag-slip act-slip", word: "word", alarm: "word word-alarm" } as const;
+const SIZE = { md: "", big: "act-big", full: "act-big act-full" } as const;
+interface Look { variant?: keyof typeof VARIANT; size?: keyof typeof SIZE; className?: string }
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {}
+export const buttonVariants = ({ variant = "primary", size = "md", className }: Look = {}) => cn(VARIANT[variant], SIZE[size], className);
 
-export function Button({ className, variant, size, type = "button", ...props }: ButtonProps) {
-  return <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+export function Button({ className, variant, size, type = "button", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & Look) {
+  return <button type={type} className={buttonVariants({ variant, size, className })} {...props} />;
 }

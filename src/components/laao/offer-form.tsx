@@ -19,16 +19,16 @@ export function OfferForm({ tripId, requestId, defaultRupees, cta, warning }: { 
   const [pending, start] = useTransition();
   const id = `${tripId.slice(0, 6)}-${requestId.slice(0, 6)}`;
 
-  if (!open) return <Button variant="ink" className="self-start" onClick={() => setOpen(true)}>{cta}</Button>;
+  if (!open) return <Button onClick={() => setOpen(true)}>{cta}</Button>;
   return (
     <form
-      className="flex flex-col gap-3 rounded-xl bg-surface p-4 ring-1 ring-line"
+      className="lining sheet flex w-full max-w-(--form) flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
         setError(null);
         start(async () => {
           const res = await settle(makeOffer({ tripId, requestId, rewardRupees: Number(reward), message: message || undefined }));
-          if (!res.ok) { setError(res.error === "already_offered" ? tc("error") : tc("error")); return; }
+          if (!res.ok) { setError(tc("error")); return; }
           router.push(`/deals/${res.data.dealId}`);
         });
       }}
@@ -41,9 +41,9 @@ export function OfferForm({ tripId, requestId, defaultRupees, cta, warning }: { 
         <Textarea id={`msg-${id}`} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} />
       </Field>
       {error ? <Alert>{error}</Alert> : null}
-      <div className="flex gap-2">
-        <Button variant="ghost" onClick={() => setOpen(false)}>{tc("cancel")}</Button>
-        <Button type="submit" className="flex-1" disabled={pending}>{pending ? tc("saving") : t("send")}</Button>
+      <div className="acts">
+        <Button type="submit" disabled={pending} aria-busy={pending}>{pending ? tc("saving") : t("send")}</Button>
+        <Button variant="word" onClick={() => setOpen(false)}>{tc("cancel")}</Button>
       </div>
     </form>
   );
