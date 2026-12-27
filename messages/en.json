@@ -134,16 +134,16 @@
     "postRequest": "Post a request",
     "newPost": "What’s next?",
     "matchesFor": "Best matches for you",
-    "map": "Who’s flying where",
+    "map": "See who’s flying where",
     "mapHint": "Open trips and requests by country",
-    "yourBag": "Your bag",
-    "landOn": "You land on {date}.",
-    "bagEmpty": "Nothing packed yet. Pick something that fits and offer to carry it.",
+    "bagEmpty": "You’re not bringing anything yet. Pick something you’re happy to carry and make an offer.",
     "coming": "Coming to you",
-    "spare": "spare on this trip",
-    "wouldFit": "These would fit",
-    "flying": "Flying your way",
-    "elsewhere": "In someone else’s bag"
+    "wouldFit": "You could also bring",
+    "flying": "People flying your way",
+    "doNext": "Do this next",
+    "nothingNow": "Nothing to do right now. We’ll tell you when that changes.",
+    "bringing": "You’re bringing",
+    "landWith": "You land on {date} with {kg} kg to spare."
   },
   "explore": {
     "title": "Explore",
@@ -335,8 +335,8 @@
     "status_DECLINED": "Declined",
     "status_CANCELLED": "Cancelled",
     "status_EXPIRED": "Expired",
-    "status_DISPUTED": "In dispute",
-    "status_REFUNDED": "Refunded",
+    "status_DISPUTED": "Problem reported",
+    "status_REFUNDED": "Called off",
     "payOnHandover": "Pay on handover",
     "payOnHandoverHint": "Pay them directly when the item is in your hands, then share your code. Laao never holds your money.",
     "timeline": "Progress",
@@ -582,7 +582,12 @@
     "refused": "Not collected: {title}",
     "returned": "Returned: {title}",
     "return_requested": "Being returned: {title}",
-    "pickup_ready": "Pickup address added: {title}"
+    "pickup_ready": "Pickup address added: {title}",
+    "problem": "Problem reported: {title}",
+    "problem_resolved": "Laao has decided on {title}",
+    "circle_joined": "{name} joined {circle}",
+    "admin_review": "Waiting for you in Moderation: {title}",
+    "event_circle": "People joining your circles"
   },
   "settings": {
     "title": "Settings",
@@ -651,7 +656,25 @@
     "table_duty_rates": "Duty rates",
     "table_restricted_items": "Restricted items",
     "table_city_aliases": "City names",
-    "table_fees_config": "Fees"
+    "table_fees_config": "Fees",
+    "problems": "Deals with a problem",
+    "noProblems": "No stopped deals.",
+    "reached": "when the deal was at “{status}”",
+    "readChat": "{count, plural, =0 {No chat messages} one {Read the chat (# message)} other {Read the chat (# messages)}}",
+    "sentPhoto": "sent a photo",
+    "sentQuick": "sent a quick reply",
+    "note": "What did you decide, and why?",
+    "noteHint": "Both people will read this.",
+    "noteNeeded": "Write a sentence first. Both people will read it.",
+    "decideDone": "Mark the deal as done",
+    "decideOff": "Call the deal off",
+    "openIt": "Open it",
+    "about_user": "About a person",
+    "about_trip": "About a trip",
+    "about_request": "About a request",
+    "about_message": "About a message",
+    "about_deal": "About a deal",
+    "about_circle": "About a circle"
   },
   "legal": {
     "draft": "Draft for a lawyer to review. Not legal advice.",
@@ -749,7 +772,8 @@
     "pickupWaiting": "{name} collects it by {date}",
     "collectedRequester": "Collected. {name} flies next",
     "returnTraveller": "Give the item back",
-    "returnRequester": "Confirm when the item is back"
+    "returnRequester": "Confirm when the item is back",
+    "problem": "Stopped while Laao looks into it"
   },
   "pickup": {
     "question": "Has it been bought already?",
@@ -900,7 +924,7 @@
     "feeQ": "What does Laao charge?",
     "feeA": "Nothing during the beta. You pay the traveller directly when you meet, and Laao never holds your money.",
     "noShowQ": "What if the other person doesn’t turn up?",
-    "noShowA": "A shopper hasn’t paid anything by then. A traveller has already bought the item, so start with something small or with someone in your circle, and keep the shop’s receipt in case you need to return it.",
+    "noShowA": "A shopper hasn’t paid anything by then. A traveller has already bought the item, so start with something small or with someone in your circle, and keep the shop’s receipt in case you need to return it. If they stop replying, open the deal and tap “Something went wrong”.",
     "banQ": "Is there anything I can’t ask for?",
     "banA": "Yes. Some things are banned and some need permission. Laao checks what you type and tells you. Travellers may also have to pay customs duty on costly items.",
     "banLink": "See what’s not allowed",
@@ -911,5 +935,46 @@
     "sampleA": "They’re examples that show what a post looks like. They aren’t from real people.",
     "newHere": "New here?",
     "open": "See how Laao works"
+  },
+  "problem": {
+    "open": "Something went wrong",
+    "means": "This stops the deal. Laao reads what you both say, including your chat, then either marks the deal as done or calls it off. It can’t be restarted, so try {name} in the chat first.",
+    "what": "What happened?",
+    "reason_no_reply": "They’ve stopped replying",
+    "reason_wrong_item": "The item is wrong or damaged",
+    "reason_payment": "A problem with the money",
+    "reason_plans_changed": "The flight or plans changed",
+    "reason_customs": "Customs stopped or taxed it",
+    "reason_other": "Something else",
+    "details": "Tell us more",
+    "detailsHint": "{name} will see this too. If you feel unsafe, use Report in the chat instead: they aren’t told.",
+    "tooShort": "Add a sentence or two so we can help.",
+    "send": "Stop the deal and tell Laao",
+    "back": "Go back",
+    "saidBy": "Reported by {name}",
+    "saidByYou": "Reported by you",
+    "nowWhat": "Someone at Laao will read this and decide. Until then, keep talking to {name} in the chat. Laao never holds your money, so we can’t pay it back ourselves.",
+    "decision": "Laao’s decision:"
+  },
+  "photos": {
+    "title": "Photos",
+    "add": "Add photos",
+    "hint": "Up to {max}. Anyone who can see your request can see them, so leave out faces and addresses.",
+    "alt": "Photo {n} of the item",
+    "remove": "Remove",
+    "removeN": "Remove photo {n}",
+    "sending": "Adding…",
+    "failed": "That photo didn’t upload. Check your connection and try again.",
+    "someFailed": "Your request is posted, but a photo didn’t upload. Add it again here.",
+    "removeFailed": "That photo wasn’t removed. Try again.",
+    "tooBig": "That photo is over {max} MB. Try a screenshot of it.",
+    "type": "That photo can’t be used. Choose a JPG, PNG or WebP photo, or take a screenshot of it."
+  },
+  "report": {
+    "circle": "Report this circle",
+    "request": "Report this request",
+    "details": "What’s wrong?",
+    "private": "Only Laao sees this.",
+    "send": "Send report"
   }
 }

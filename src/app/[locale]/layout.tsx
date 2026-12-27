@@ -4,16 +4,12 @@ import { getMessages, getTranslations, setRequestLocale } from "next-intl/server
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { CLIENT_NAMESPACES } from "@/i18n/client-namespaces";
 import { routing } from "@/i18n/routing";
 import { EARLY_TAP_SCRIPT } from "@/lib/early-tap";
 import { THEME_COLOR } from "@/lib/theme-color";
 import { fontVariables } from "../fonts";
 import "../globals.css";
-
-const CLIENT_NAMESPACES = [
-  "common", "auth", "onboarding", "trip", "request", "restricted", "offer", "deal", "chat", "explore",
-  "profile", "circles", "notifications", "settings", "privacy", "admin", "pwa", "pickup",
-] as const;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

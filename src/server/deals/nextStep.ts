@@ -3,7 +3,7 @@ import type { DealKind, DealStatus, Side } from "./machine";
 export type NextStepKey =
   | "offerYourTurn" | "offerWaiting" | "acceptedTraveller" | "acceptedRequester" | "purchasedTraveller" | "purchasedRequester"
   | "transitTraveller" | "transitRequester" | "landedTraveller" | "landedRequester" | "rate" | "rateWaiting" | "closed"
-  | "pickupAddAddress" | "pickupWaitAddress" | "pickupCollect" | "pickupWaiting" | "collectedRequester" | "returnTraveller" | "returnRequester";
+  | "pickupAddAddress" | "pickupWaitAddress" | "pickupCollect" | "pickupWaiting" | "collectedRequester" | "returnTraveller" | "returnRequester" | "problem";
 
 export interface NextStepInput {
   status: DealStatus;
@@ -34,6 +34,14 @@ export function nextStep(i: NextStepInput): { key: NextStepKey; yours: boolean }
     case "IN_TRANSIT": return { key: t ? "transitTraveller" : "transitRequester", yours: t };
     case "LANDED": return { key: t ? "landedTraveller" : "landedRequester", yours: true };
     case "DELIVERED": return i.iRated ? { key: "rateWaiting", yours: false } : { key: "rate", yours: true };
+    case "DISPUTED": return { key: "problem", yours: false };
     default: return { key: "closed", yours: false };
   }
+}
+
+/** Which waiting deal comes first. Someone standing at a meeting point beats an offer that runs out, and rating can always wait. */
+const FIRST: readonly DealStatus[] = ["LANDED", "IN_TRANSIT", "OFFERED", "ACCEPTED", "PURCHASED", "DELIVERED"];
+export function byUrgency(a: { yours: boolean; status: DealStatus }, b: { yours: boolean; status: DealStatus }): number {
+  const rank = (s: DealStatus) => (FIRST.includes(s) ? FIRST.indexOf(s) : FIRST.length);
+  return Number(b.yours) - Number(a.yours) || rank(a.status) - rank(b.status);
 }

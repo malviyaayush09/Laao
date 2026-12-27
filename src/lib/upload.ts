@@ -7,6 +7,8 @@
 export const MAX_UPLOAD_MB = 4;
 export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+/** Photos on one request. */
+export const MAX_REQUEST_PHOTOS = 3;
 const MAX_EDGE = 2000; // plenty to read a receipt
 const SHRINK_ABOVE = 1.5 * 1024 * 1024;
 
@@ -19,28 +21,31 @@ export function uploadProblem(file: { type: string; size: number }, opts: { pdf:
   return null;
 }
 
-async function shrinkPhoto(file: File): Promise<File> {
+async function redrawPhoto(file: File, always: boolean): Promise<File> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   const ctx = canvas.getContext("2d");
-  if (!ctx) return file;
+  if (!ctx) throw new Error("no canvas");
   ctx.fillStyle = "#fff"; // JPEG has no transparency
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", 0.82));
-  return blob && blob.size < file.size ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : file;
+  if (!blob) throw new Error("not drawn");
+  return always || blob.size < file.size ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : file;
 }
 
-export async function prepareUpload(file: File, opts: { pdf: boolean }): Promise<{ file: File } | UploadProblem> {
+/** `clean` is for photos other people can see: it always redraws them, which drops the place and time phones hide inside a photo. */
+export async function prepareUpload(file: File, opts: { pdf: boolean; clean?: boolean }): Promise<{ file: File } | UploadProblem> {
   let ready = file;
-  if (IMAGE_TYPES.includes(file.type) && file.size > SHRINK_ABOVE) {
+  if (IMAGE_TYPES.includes(file.type) && (opts.clean || file.size > SHRINK_ABOVE)) {
     try {
-      ready = await shrinkPhoto(file);
+      ready = await redrawPhoto(file, Boolean(opts.clean));
     } catch {
+      if (opts.clean) return { problem: "type" };
       // Not decodable here: fall through and let the size check decide.
     }
   }

@@ -2,10 +2,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { actionViewer, ActionError, type Viewer } from "@/server/auth";
-import { canRemove, canStartCircle, hasRoom, tidyName, usesReservedName } from "@/server/circles/rules";
+import { canRemove, canStartCircle, circleReport, hasRoom, tidyName, usesReservedName } from "@/server/circles/rules";
 import { circleMembers, leave, must, newInviteCode } from "@/server/circles/service";
 import { serviceClient } from "@/server/db/clients";
 import { rematch } from "@/server/matching/service";
+import { notify, notifyAdmins } from "@/server/notifications/dispatch";
 import { recomputeTrust } from "@/server/trust/recompute";
 import { type ActionResult, fail, ok, toFailure } from "./result";
 
@@ -69,13 +70,19 @@ export async function joinCircle(input: { code: string }): Promise<ActionResult<
     const viewer = await actionViewer();
     const { code } = z.object({ code: z.string().regex(/^[a-f0-9]{16}$/) }).parse(input);
     const db = serviceClient();
-    const { data: circle } = await db.from("circles").select("id, is_active").eq("invite_code", code).maybeSingle();
+    const { data: circle } = await db.from("circles").select("id, name, is_active").eq("invite_code", code).maybeSingle();
     if (!circle?.is_active) return fail("invalid_invite");
     const members = await circleMembers(db, circle.id);
     if (!members.some((m) => m.userId === viewer.id)) {
       if (!hasRoom(members.length)) return fail("circle_full");
       must(await db.from("circle_members").upsert({ circle_id: circle.id, user_id: viewer.id, joined_via: "invite" }, { onConflict: "circle_id,user_id", ignoreDuplicates: true }));
-      await Promise.all([recomputeTrust(viewer.id), recheckPosts(db, viewer.id)]);
+      // Whoever runs it hears at once, so a stranger with a leaked link doesn't go unnoticed.
+      const hour = new Date().toISOString().slice(0, 13);
+      const tell = members.filter((m) => m.role === "owner").map((m) => notify({
+        userId: m.userId, event: "circle_joined", params: { name: viewer.profile.display_name, circle: circle.name },
+        link: `/circles/${circle.id}`, dedupeKey: `circle:${circle.id}:${viewer.id}:${hour}`,
+      }));
+      await Promise.all([recomputeTrust(viewer.id), recheckPosts(db, viewer.id), ...tell]);
     }
     refresh();
     return ok({ circleId: circle.id });
@@ -144,6 +151,23 @@ export async function closeCircle(input: { circleId: string }): Promise<ActionRe
     if (!runs) await audit(db, viewer, "close_circle", circleId, { name: circle.name });
     await recheckPosts(db, viewer.id);
     refresh();
+    return ok(null);
+  } catch (e) {
+    return toFailure(e);
+  }
+}
+
+/** A member reports the circle. Filed against whoever runs it, with the circle named, because reports are about people or posts. */
+export async function reportCircle(input: { circleId: string; reason: string; details?: string }): Promise<ActionResult> {
+  try {
+    const viewer = await actionViewer();
+    const v = z.object({ circleId: uuid, reason: z.enum(["scam", "harassment", "prohibited_item", "fake", "spam", "other"]), details: z.string().trim().max(800).optional() }).parse(input);
+    const db = serviceClient();
+    const [{ data: circle }, members] = await Promise.all([db.from("circles").select("name, is_active").eq("id", v.circleId).maybeSingle(), circleMembers(db, v.circleId)]);
+    const runner = members.find((m) => m.role === "owner" && m.userId !== viewer.id);
+    if (!circle?.is_active || !runner || !members.some((m) => m.userId === viewer.id)) return fail("not_found");
+    must(await db.from("reports").insert({ reporter_id: viewer.id, target_kind: "user", target_id: runner.userId, reason: v.reason, details: circleReport.write(v.circleId, v.details ?? "") }));
+    await notifyAdmins(circle.name, `report:${viewer.id}:${v.circleId}`);
     return ok(null);
   } catch (e) {
     return toFailure(e);

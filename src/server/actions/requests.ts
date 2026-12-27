@@ -1,9 +1,11 @@
 "use server";
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { compareDates, diffDays, isIsoDate, todayIst } from "@/lib/dates";
 import { convertToPaise, rupeesToPaise, toMinor } from "@/lib/money";
-import { actionViewer } from "@/server/auth";
+import { MAX_REQUEST_PHOTOS, MAX_UPLOAD_BYTES } from "@/lib/upload";
+import { actionViewer, ActionError } from "@/server/auth";
 import { checkRestricted } from "@/server/customs/restricted";
 import { serviceClient } from "@/server/db/clients";
 import { inrPerUnit } from "@/server/fxRates";
@@ -119,6 +121,57 @@ export async function createRequest(input: z.input<typeof createSchema>): Promis
     await rematch({ requestId: data.id });
     revalidatePath("/[locale]", "layout");
     return ok({ id: data.id });
+  } catch (e) {
+    return toFailure(e);
+  }
+}
+
+const PHOTO_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+
+/** Photos can change only while the request is open: after that they are part of what was agreed. */
+async function myOpenRequest(requestId: string): Promise<string> {
+  const viewer = await actionViewer();
+  const id = z.string().uuid().parse(requestId);
+  const { data } = await serviceClient().from("requests").select("id").eq("id", id).eq("requester_id", viewer.id).eq("status", "open").maybeSingle();
+  if (!data) throw new ActionError("not_found");
+  return data.id;
+}
+
+export async function addRequestPhoto(form: FormData): Promise<ActionResult> {
+  try {
+    const requestId = await myOpenRequest(String(form.get("requestId")));
+    const file = form.get("file");
+    const ext = file instanceof File ? PHOTO_TYPES[file.type] : undefined;
+    if (!(file instanceof File) || !ext || file.size === 0 || file.size > MAX_UPLOAD_BYTES) return fail("invalid_input");
+    const db = serviceClient();
+    const { data: have } = await db.from("request_photos").select("position").eq("request_id", requestId).order("position", { ascending: false }).limit(MAX_REQUEST_PHOTOS);
+    if ((have?.length ?? 0) >= MAX_REQUEST_PHOTOS) return fail("too_many");
+    const path = `${requestId}/${randomUUID()}.${ext}`;
+    const up = await db.storage.from("request-photos").upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type });
+    if (up.error) throw up.error;
+    const { error } = await db.from("request_photos").insert({ request_id: requestId, storage_path: path, position: (have?.[0]?.position ?? -1) + 1 });
+    if (error) {
+      await db.storage.from("request-photos").remove([path]);
+      throw error;
+    }
+    revalidatePath("/[locale]", "layout");
+    return ok(null);
+  } catch (e) {
+    return toFailure(e);
+  }
+}
+
+export async function removeRequestPhoto(input: { requestId: string; photoId: string }): Promise<ActionResult> {
+  try {
+    const requestId = await myOpenRequest(input.requestId);
+    const db = serviceClient();
+    const { data: photo } = await db.from("request_photos").select("id, storage_path").eq("id", z.string().uuid().parse(input.photoId)).eq("request_id", requestId).maybeSingle();
+    if (!photo) return fail("not_found");
+    const gone = await db.storage.from("request-photos").remove([photo.storage_path]);
+    if (gone.error) throw gone.error;
+    await db.from("request_photos").delete().eq("id", photo.id);
+    revalidatePath("/[locale]", "layout");
+    return ok(null);
   } catch (e) {
     return toFailure(e);
   }

@@ -1,6 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Case } from "@/components/laao/case";
+import { ReportLink } from "@/components/laao/report-link";
 import { Link } from "@/i18n/navigation";
 import { requireViewer } from "@/server/auth";
 import { successor } from "@/server/circles/rules";
@@ -18,7 +19,7 @@ export default async function CirclePage({ params }: { params: Promise<{ locale:
   // RLS returns nothing to people who aren't in it.
   const { data: circle } = await db.from("circles").select("id, name, description, invite_code").eq("id", id).eq("is_active", true).maybeSingle();
   if (!circle) notFound();
-  const [t, tr, members] = await Promise.all([getTranslations("circles"), getTranslations("row"), circleMembers(db, id)]);
+  const [trep, t, tr, members] = await Promise.all([getTranslations("report"), getTranslations("circles"), getTranslations("row"), circleMembers(db, id)]);
   const people = await profilesById(members.map((m) => m.userId));
   const nameOf = (userId: string) => people.get(userId)?.display_name || t("someone");
   const me = members.find((m) => m.userId === viewer.id);
@@ -53,6 +54,7 @@ export default async function CirclePage({ params }: { params: Promise<{ locale:
           {members.length === 1 ? <p className="pt-3 text-quiet">{t("onlyYou")}</p> : null}
         </section>
         <LeaveOrClose circleId={circle.id} canLeave={Boolean(me) && members.length > 1} canClose={manages} nextName={me?.role === "owner" && next ? nameOf(next.userId) : null} />
+        {me && me.role !== "owner" ? <ReportLink kind="circle" id={circle.id} label={trep("circle")} /> : null}
       </aside>
     </div>
   );

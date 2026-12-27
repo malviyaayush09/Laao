@@ -127,8 +127,8 @@ const EFFECTS: Partial<Record<`${DealStatus}>${DealStatus}`, Effect[]>> = {
   "IN_TRANSIT>LANDED": ["notify"],
   "LANDED>DELIVERED": ["use_handover_code", "start_rating_window", "mark_request_fulfilled", "notify"],
   "DELIVERED>COMPLETED": ["notify"],
-  "DISPUTED>COMPLETED": ["notify"],
-  "DISPUTED>REFUNDED": ["release_allowance", "notify"],
+  "DISPUTED>COMPLETED": ["mark_request_fulfilled", "notify"],
+  "DISPUTED>REFUNDED": ["release_allowance", "reopen_request", "notify"],
   "CANCELLED>REFUNDED": ["notify"],
 };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canRemove, canStartCircle, hasRoom, MAX_CIRCLE_MEMBERS, MAX_CIRCLES_RUN, successor, tidyName, usesReservedName, type CircleMember } from "./rules";
+import { canRemove, canStartCircle, circleReport, hasRoom, MAX_CIRCLE_MEMBERS, MAX_CIRCLES_RUN, successor, tidyName, usesReservedName, type CircleMember } from "./rules";
 
 const m = (userId: string, role: CircleMember["role"], day: number): CircleMember => ({ userId, role, joinedAt: `2026-12-0${day}T00:00:00Z` });
 const family = [m("ayush", "owner", 1), m("meera", "member", 3), m("rohan", "member", 2)];
@@ -29,6 +29,15 @@ describe("removing someone", () => {
     expect(canRemove(family, "ayush", "stranger")).toBe(false);
     expect(canRemove([...family, m("dev", "owner", 4)], "ayush", "dev")).toBe(false);
   });
+});
+
+describe("a report about a circle", () => {
+  const id = "0b8f6d1e-1111-4222-8333-444455556666";
+  it("keeps the circle and the words apart", () => {
+    expect(circleReport.read(circleReport.write(id, "Selling fakes\ncircle:x"))).toEqual({ circleId: id, details: "Selling fakes\ncircle:x" });
+    expect(circleReport.read(circleReport.write(id, ""))).toEqual({ circleId: id, details: "" });
+  });
+  it("doesn't mistake an ordinary report for one", () => { for (const d of [null, "", "circle:abc\nhello", `They said circle:${id}\n`]) expect(circleReport.read(d)).toBeNull(); });
 });
 
 describe("when the person running it leaves", () => {

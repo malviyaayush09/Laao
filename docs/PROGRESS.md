@@ -190,6 +190,22 @@ The owner rejected two earlier redesigns as reskins, then picked The Bag from th
 - Not used any more, waiting for the owner's yes to delete: `world-map.tsx`, `route-strip.tsx`, `icons.tsx`, `public/maps`, the Overpass font
   package, and the `/design-preview` page.
 
+### Ready for friends and family (27 Dec 2026, branch `friends-ready`)
+
+The owner approved four things needed before people they know use it. No database change and no new dependency.
+- **Something went wrong.** Either person can stop an accepted deal, up to 48 hours after handover, with a reason and a few words. The other person sees them.
+  An admin decides in Moderation: mark it done, or call it off, always with a note both people read. Calling it off puts the request back up.
+  What was written sits in `reports`, not in the permanent deal history, so deleting an account erases it.
+- **Photos on a request.** Up to 3, added while posting or on the request page while it's open. Each is redrawn on the phone first, which drops
+  the place and time hidden inside phone photos. Anyone who can see the request can see them.
+- **Circles.** Whoever runs one is told when someone joins, and members can report it. Requests can be reported too.
+- **Home.** One thing to do next, large. Then "You're bringing", "Coming to you" and three suggestions at most.
+- Admins get an alert for every report. **Nobody has the admin role on the practice database yet, so these alerts reach no one until someone does.**
+- Fixed on the way: names and titles people type were put into emails without being made safe first.
+- New guard test: text used in the browser must be on the list that is sent there (`src/i18n/client-namespaces.ts`).
+- Checked: 1,131 unit tests, 36 access tests, 10 browser tests including `tests/e2e/problem.spec.ts`; 48 pages with no axe faults in light and in dark Hindi;
+  no overflow at 360 to 1920 px. Not run: the Google stand-in and practice-partner tests. New Hindi needs a native check.
+
 ## Phase 2 — Trust and money
 
 - [ ] Razorpay Route behind PaymentProvider: order, held transfer, release, reverse, refund

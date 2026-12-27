@@ -49,7 +49,7 @@ export async function loadDeal(dealId: string): Promise<DealRow> {
 const EVENT_NOTIFY: Partial<Record<DealEvent, NotificationEvent>> = {
   counter: "counter", accept: "accepted", decline: "declined", withdraw: "cancelled", expire: "expired", cancel: "cancelled",
   auto_cancel: "cancelled", purchase: "purchased", collect: "collected", refuse_item: "refused", confirm_return: "returned", depart: "in_transit", land: "landed", deliver: "delivered", complete: "completed",
-  auto_complete: "completed",
+  auto_complete: "completed", dispute: "problem", resolve_release: "problem_resolved", resolve_refund: "problem_resolved",
 };
 
 /** Pickup deals: has the traveller asked to give the item back? */

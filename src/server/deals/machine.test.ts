@@ -164,6 +164,12 @@ describe("disputes", () => {
     expect(transition(d, "resolve_release", "admin", now)).toMatchObject({ ok: true, to: "COMPLETED" });
     expect(transition(d, "resolve_refund", "admin", now)).toMatchObject({ ok: true, to: "REFUNDED" });
   });
+  it("puts the request back up when a deal is called off, and closes it when it counts as done", () => {
+    const off = transition(deal({ status: "DISPUTED" }), "resolve_refund", "admin", now);
+    const done = transition(deal({ status: "DISPUTED" }), "resolve_release", "admin", now);
+    expect(off.ok && off.effects).toEqual(expect.arrayContaining(["release_allowance", "reopen_request", "notify"]));
+    expect(done.ok && done.effects).toEqual(expect.arrayContaining(["mark_request_fulfilled", "notify"]));
+  });
   it("pay-on-handover deals never refund through the platform", () => {
     expect(transition(deal({ status: "CANCELLED" }), "refund", "system", now)).toEqual({ ok: false, error: "not_ready" });
     expect(transition(deal({ status: "CANCELLED", paid: true }), "refund", "system", now).ok).toBe(true);

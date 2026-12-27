@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Case } from "@/components/laao/case";
 import { LandedCostCard } from "@/components/laao/landed-cost-card";
+import { PhotoPicker } from "@/components/laao/photo-strip";
 import { Thing } from "@/components/laao/thing";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
@@ -10,6 +11,7 @@ import { Checkbox, Field, FormSection, Input, Select, Textarea } from "@/compone
 import { Link, useRouter } from "@/i18n/navigation";
 import { addDays, todayIst } from "@/lib/dates";
 import { formatInr, fromMinor } from "@/lib/money";
+import { sendRequestPhotos } from "@/lib/request-photos";
 import { thingFor } from "@/lib/things";
 import { useKeepTyped } from "@/lib/use-keep-typed";
 import { settle } from "@/lib/settle";
@@ -40,6 +42,7 @@ export function RequestForm({ head, countries, currencies, cities, categories, d
     fromCountry: "US", deliverCityId: defaultCity, neededBy: "", weight: "0.5", acceptsDuty: false, notes: "",
   });
   const [quote, setQuote] = useState<Quote | null>(null);
+  const [photos, setPhotos] = useState<File[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -95,7 +98,9 @@ export function RequestForm({ head, countries, currencies, cities, categories, d
         setFormError(res.error === "prohibited" ? null : tc("error"));
         return;
       }
-      router.push(`/requests/${res.data.id}?posted=1`);
+      // The request is up either way. If a photo didn't make it, its page says so and offers to try again.
+      const sent = await sendRequestPhotos(res.data.id, photos);
+      router.push(`/requests/${res.data.id}?posted=1${sent.ok ? "" : "&photos=failed"}`);
     });
   }
 
@@ -115,6 +120,7 @@ export function RequestForm({ head, countries, currencies, cities, categories, d
       <Field label={t("title")} htmlFor="title" error={errors.title ? tc("required") : undefined}>
         <Input id="title" required minLength={3} maxLength={140} placeholder={t("titlePlaceholder")} value={v.title} onChange={(e) => set("title", e.target.value)} />
       </Field>
+      <PhotoPicker files={photos} onChange={setPhotos} />
       <div className="grid grid-cols-[1fr_6rem] gap-4">
         <Field label={t("category")} htmlFor="category">
           <Select id="category" value={v.categorySlug} onChange={(e) => {

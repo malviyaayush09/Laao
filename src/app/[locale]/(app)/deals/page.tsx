@@ -28,13 +28,13 @@ export default async function DealsPage({ params }: { params: Promise<{ locale: 
         {deals.length === 0 ? <EmptyState art={<Thing name="parcel" asked />} action={<Link href="/explore" className={buttonVariants()}>{tn("explore")}</Link>}>{t("empty")}</EmptyState> : null}
         {active.length ? (
           <section aria-label={t("active")}>
-            <h2 className="mb-6 text-lg lg:mb-10">{carrying.length ? th("yourBag") : th("coming")}</h2>
+            <h2 className="mb-6 text-lg lg:mb-10">{carrying.length ? th("bringing") : th("coming")}</h2>
             <Packing deals={inside} viewerId={viewer.id} />
           </section>
         ) : null}
       </Case>
       <aside className="flex flex-col gap-10">
-        {outside.length ? <section><h2 className="head mb-4">{th("elsewhere")}</h2><div className="list"><DealRows deals={outside} viewerId={viewer.id} /></div></section> : null}
+        {outside.length ? <section><h2 className="head mb-4">{th("coming")}</h2><div className="list"><DealRows deals={outside} viewerId={viewer.id} /></div></section> : null}
         {past.length ? <section><h2 className="head mb-4">{t("past")}</h2><div className="list">{past.map((d) => <DealRow key={d.id} deal={d} />)}</div></section> : null}
       </aside>
     </div>

@@ -15,10 +15,14 @@ import { thingFor } from "@/lib/things";
 import { requireViewer } from "@/server/auth";
 import { serviceClient, userClient } from "@/server/db/clients";
 import { availableEvents, isTerminal, isUnlocked, MAX_COUNTERS } from "@/server/deals/machine";
+import { problemsOf } from "@/server/deals/problem";
+import { requestPhotos } from "@/server/requests/photos";
 import { bothRated, settleDeal, sideOf, snapshotOf } from "@/server/deals/service";
 import { pickupState, profilesById } from "@/server/queries";
 import { getReference } from "@/server/reference";
+import { PhotoStrip } from "@/components/laao/photo-strip";
 import { PickupPanel } from "./pickup-panel";
+import { ProblemForm } from "./problem-form";
 import { DealActions, ReceiptButton } from "./deal-actions";
 
 export default async function DealPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
@@ -34,7 +38,7 @@ export default async function DealPage({ params }: { params: Promise<{ locale: s
   if (!side) notFound();
   const other = side === "traveller" ? deal.requester_id : deal.traveller_id;
 
-  const [t, tp, tr, ref, offers, pickup, trip, req, contacts, receipts, myRating, theirRating, people, rated] = await Promise.all([
+  const [t, tp, tr, ref, offers, pickup, trip, req, contacts, receipts, myRating, theirRating, people, rated, tpr, problems, wanted] = await Promise.all([
     getTranslations("deal"), getTranslations("pickup"), getTranslations("row"), getReference(),
     db.from("offers").select("*").eq("deal_id", id).order("round"),
     // RLS: only the two parties, only once accepted; the code's nonce isn't readable at all.
@@ -46,8 +50,10 @@ export default async function DealPage({ params }: { params: Promise<{ locale: s
     db.from("ratings").select("stars").eq("deal_id", id).eq("rater_id", viewer.id).maybeSingle(),
     db.from("ratings").select("stars, tags, comment").eq("deal_id", id).eq("ratee_id", viewer.id).maybeSingle(),
     profilesById([deal.traveller_id, deal.requester_id]),
-    bothRated(deal.id),
+    bothRated(deal.id), getTranslations("problem"), problemsOf([deal.id]),
+    deal.request_id ? requestPhotos(deal.request_id) : Promise.resolve([]),
   ]);
+  const problem = problems.get(deal.id);
   // Read with the server's own access: a party keeps seeing the list even after leaving the circle.
   const items = deal.kind === "pickup" && deal.request_id
     ? ((await serviceClient().from("request_items").select("id, name, quantity, value_paise").eq("request_id", deal.request_id).order("position")).data ?? []).map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, valuePaise: i.value_paise }))
@@ -94,7 +100,7 @@ export default async function DealPage({ params }: { params: Promise<{ locale: s
           </div>
         </header>
 
-        {closed ? null : (
+        {closed || (deal.status === "DISPUTED" && problem) ? null : (
         <section className="ask-next mt-0 flex flex-col gap-4">
           {deal.status === "OFFERED" ? null : <h2 className="head">{next.text}</h2>}
           {packedAlready ? null : panel}
@@ -112,6 +118,16 @@ export default async function DealPage({ params }: { params: Promise<{ locale: s
           {packedAlready ? panel : null}
         </section>
         )}
+
+        {problem ? (
+          <section aria-labelledby="pb-h" className="ask-next mt-0" data-testid="problem">
+            <h2 id="pb-h" className="head">{tpr(`reason_${problem.reason}`)}</h2>
+            <p className="mt-1 text-quiet">{problem.byUserId === viewer.id ? tpr("saidByYou") : tpr("saidBy", { name: otherName })}, <time>{formatInstant(problem.at)}</time></p>
+            {problem.details ? <p className="mt-3 max-w-(--measure) whitespace-pre-line break-words">{problem.details}</p> : null}
+            {problem.decision ? <p className="mt-4 max-w-(--measure) break-words"><b>{tpr("decision")}</b> {problem.decision}</p> : deal.status === "DISPUTED" ? <p className="mt-4 max-w-(--measure)">{tpr("nowWhat", { name: otherName })}</p> : null}
+          </section>
+        ) : null}
+        {events_.includes("dispute") ? <ProblemForm dealId={deal.id} otherName={otherName} /> : null}
 
         <section aria-labelledby="tl-h" className="ask-next mt-0">
           <h2 id="tl-h" className="mb-5 font-bold">{t("timeline")}</h2>
@@ -142,6 +158,8 @@ export default async function DealPage({ params }: { params: Promise<{ locale: s
           <p className="mt-2 text-sm text-quiet">{side === "requester" ? t("payOnHandoverHint") : t("payOnHandoverHintTraveller")}</p>
           {(receipts.data ?? []).length ? <ReceiptButton dealId={deal.id} /> : null}
         </section>
+
+        <PhotoStrip requestId={deal.request_id ?? ""} photos={wanted} canEdit={false} />
 
         {theirRating.data ? <p className="name">{t("theirRating", { stars: theirRating.data.stars })}</p> : null}
 

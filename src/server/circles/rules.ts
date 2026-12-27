@@ -39,3 +39,12 @@ export function successor(members: CircleMember[], leavingId: string): CircleMem
   if (rest.some((m) => m.role === "owner")) return null;
   return rest.sort((a, b) => a.joinedAt.localeCompare(b.joinedAt) || a.userId.localeCompare(b.userId))[0] ?? null;
 }
+
+/** A report about a circle carries its id on the first line, so Moderation can link to it. */
+export const circleReport = {
+  write: (circleId: string, details: string) => `circle:${circleId}\n${details}`,
+  read: (details: string | null): { circleId: string; details: string } | null => {
+    const m = /^circle:([0-9a-f-]{36})\n([\s\S]*)$/.exec(details ?? "");
+    return m?.[1] ? { circleId: m[1], details: m[2] ?? "" } : null;
+  },
+};

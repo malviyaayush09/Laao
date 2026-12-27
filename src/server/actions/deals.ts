@@ -9,7 +9,8 @@ import { serviceClient } from "@/server/db/clients";
 import {
   applyDealEvent, counterOffer, dealTitle, loadDeal, offerExpiry, revealHandoverCode, settleDeal, sideOf, submitHandoverCode,
 } from "@/server/deals/service";
-import { notify } from "@/server/notifications/dispatch";
+import { PROBLEM_DETAILS_MAX, PROBLEM_DETAILS_MIN, PROBLEM_REASONS } from "@/server/deals/problemReasons";
+import { notify, notifyAdmins } from "@/server/notifications/dispatch";
 import { loadFees } from "@/server/pricingData";
 import { platformFee } from "@/server/pricing/fees";
 import { scanMessage } from "@/server/safety/rules";
@@ -105,6 +106,29 @@ export async function cancelDeal(input: { dealId: string; reason: string }): Pro
     const v = z.object({ dealId: uuid, reason: z.string().trim().min(2).max(200) }).parse(input);
     const { deal, side } = await partyDeal(v.dealId, viewer.id);
     await applyDealEvent({ dealId: deal.id, event: "cancel", actor: side, actorId: viewer.id, patch: { cancel_reason: v.reason }, payload: { reason: v.reason } });
+    refresh(deal.id);
+    return ok(null);
+  } catch (e) {
+    return toFailure(e);
+  }
+}
+
+/** Either side: something went wrong. The deal stops until an admin decides; the other person sees what was written. */
+export async function reportProblem(input: { dealId: string; reason: string; details: string }): Promise<ActionResult> {
+  try {
+    const viewer = await actionViewer();
+    const v = z.object({ dealId: uuid, reason: z.enum(PROBLEM_REASONS), details: z.string().trim().min(PROBLEM_DETAILS_MIN).max(PROBLEM_DETAILS_MAX) }).parse(input);
+    const { deal, side } = await partyDeal(v.dealId, viewer.id);
+    const db = serviceClient();
+    const { data: row, error } = await db.from("reports").insert({ reporter_id: viewer.id, target_kind: "deal", target_id: deal.id, reason: "other", details: v.details }).select("id").single();
+    if (error) throw error;
+    try {
+      await applyDealEvent({ dealId: deal.id, event: "dispute", actor: side, actorId: viewer.id, payload: { reason: v.reason, report_id: row.id } });
+    } catch (e) {
+      await db.from("reports").delete().eq("id", row.id); // the deal moved on meanwhile, so there is nothing to look into
+      throw e;
+    }
+    await notifyAdmins(await dealTitle(deal), `problem:${row.id}`);
     refresh(deal.id);
     return ok(null);
   } catch (e) {

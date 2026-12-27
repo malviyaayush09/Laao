@@ -9,6 +9,7 @@ Chosen by the owner from three from-zero directions (27 Dec 2026). The runner-up
 - *Paper* (`paper receipt`, `paper sheet`): sums, customs notes, rules and admin tables. Things you read and check.
 
 **The yellow luggage tag** is the next thing to do. Main buttons are tags, and in your bag every item has a tag saying what happens next.
+Home shows only the most urgent one in the bag; the rest is a list.
 White tags are for two choices of equal weight. Everything else is an underlined word. Red words end or delete something.
 
 **The strap** shows how far along something is: deal progress, customs allowance, joining, the guide's steps. The buckle sits where you are now.

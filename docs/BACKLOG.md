@@ -14,6 +14,7 @@
 | Hindi translation of the legal pages | Legal text is English DRAFT pending lawyer review | Phase 1 |
 | Request visibility selector (circles-only requests) | Trips have it; requests post as public in P1 | Phase 1 |
 | Send photos straight to storage with a signed upload link instead of through the Worker | Cloudflare's security filter blocked one test photo (a false alarm, 403 before it reached the app); 0 of 24 in a follow-up measurement. The person sees "couldn't send". It would also cost less Worker time | Test site, 26 Dec 2026 |
-| Tell the person running a circle when someone joins | They have to open the circle to notice a stranger | Circles build, 27 Dec 2026 |
-| Report a circle; an admin list of circles | An admin can close any circle by its address, but nobody can report one in the app | Circles build, 27 Dec 2026 |
 | Rename a circle, or choose who takes over | Today the longest-standing member takes over when the person running it leaves | Circles build, 27 Dec 2026 |
+| Explore: trips first, with filters behind a button; a shorter posting form | Suggested with the simpler Home, not approved | Friends-ready build, 27 Dec 2026 |
+| Moderation: "Open deal" under flagged messages opens only for people in that deal, and flags show as codes (`advance_payment`) | An admin gets "not found". Stopped deals show everything on the Moderation page itself | Friends-ready build, 27 Dec 2026 |
+| Let the other person add their side in writing when a problem is reported, with photos | Today they answer in the chat, which Laao reads | Friends-ready build, 27 Dec 2026 |

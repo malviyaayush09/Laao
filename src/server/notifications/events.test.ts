@@ -6,6 +6,8 @@ describe("notification channels", () => {
     expect(groupOf("counter")).toBe("offer");
     expect(groupOf("landed")).toBe("deal_update");
     expect(groupOf("purchase_reminder")).toBe("reminder");
+    expect(groupOf("circle_joined")).toBe("circle");
+    expect(groupOf("problem")).toBe("deal_update");
   });
   it("uses defaults without prefs", () => {
     expect(channelsFor("accepted", [])).toEqual(["inapp", "push", "email"]);

@@ -5,8 +5,10 @@ import { z } from "zod";
 import { actionViewer, getViewer } from "@/server/auth";
 import { leave } from "@/server/circles/service";
 import { serviceClient, userClient } from "@/server/db/clients";
+import { notifyAdmins } from "@/server/notifications/dispatch";
 import { PREF_GROUPS, CHANNELS } from "@/server/notifications/events";
 import { POLICY_VERSION } from "@/server/reference";
+import { deleteRequestPhotos } from "@/server/requests/photos";
 import { type ActionResult, fail, ok, toFailure } from "./result";
 
 const uuid = z.string().uuid();
@@ -20,8 +22,9 @@ export async function report(input: { targetKind: "user" | "trip" | "request" | 
       reason: z.enum(["scam", "harassment", "prohibited_item", "fake", "spam", "other"]), details: z.string().trim().max(1000).optional(),
     }).parse(input);
     const db = await userClient();
-    const { error } = await db.from("reports").insert({ reporter_id: viewer.id, target_kind: v.targetKind, target_id: v.targetId, reason: v.reason, details: v.details ?? null });
+    const { error } = await db.from("reports").insert({ reporter_id: viewer.id, target_kind: v.targetKind, target_id: v.targetId, reason: v.reason, details: v.details || null });
     if (error) throw error;
+    await notifyAdmins(v.reason, `report:${viewer.id}:${v.targetId}`);
     return ok(null);
   } catch (e) {
     return toFailure(e);
@@ -179,6 +182,10 @@ export async function deleteAccount(input: { confirm: string }): Promise<ActionR
       if (photos.length) await db.storage.from("pickup-photos").remove(photos);
       await db.from("deal_pickups").delete().in("deal_id", ids);
     }
+    // Photos of what they asked for, and what they wrote about a deal, go too.
+    const { data: asked } = await db.from("requests").select("id").eq("requester_id", viewer.id).limit(1000);
+    await deleteRequestPhotos((asked ?? []).map((r) => r.id));
+    await db.from("reports").update({ details: null }).eq("reporter_id", viewer.id).eq("target_kind", "deal");
     await db.from("trips").update({ status: "cancelled" }).eq("traveller_id", viewer.id).eq("status", "open");
     await db.from("requests").update({ status: "cancelled" }).eq("requester_id", viewer.id).eq("status", "open");
     // Hand over the circles they run, or close the ones with nobody else in them.

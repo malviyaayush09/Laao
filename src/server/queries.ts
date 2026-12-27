@@ -7,15 +7,6 @@ import type { MatchReason } from "@/server/matching/score";
 import { getReference } from "@/server/reference";
 import type { RequestCardData, TripCardData } from "@/components/laao/cards";
 
-export interface Corridor {
-  fromCountry: string;
-  fromName: string;
-  cityId: string;
-  cityName: string;
-  trips: number;
-  requests: number;
-}
-
 type Ref = Awaited<ReturnType<typeof getReference>>;
 
 /** Reads go through the user's client, so RLS decides what is visible (circle-only posts, blocks). */
@@ -45,27 +36,11 @@ export function requestCard(r: Tables<"requests">, ref: Ref, people: Awaited<Ret
   };
 }
 
-export async function corridorStats(ref: Ref): Promise<Corridor[]> {
+/** The viewer's next trip that hasn't landed yet. */
+export async function myNextTrip(userId: string): Promise<Tables<"trips"> | null> {
   const db = await userClient();
-  const today = todayIst();
-  const [{ data: trips }, { data: reqs }] = await Promise.all([
-    db.from("trips").select("from_country, to_city_id").eq("status", "open").gte("arrival_date", today).limit(2000),
-    db.from("requests").select("from_country, deliver_city_id").eq("status", "open").limit(4000),
-  ]);
-  const key = (c: string, city: string) => `${c}|${ref.cityById.get(city)?.metro_id ?? city}`;
-  const map = new Map<string, Corridor>();
-  const bump = (country: string, cityId: string, field: "trips" | "requests") => {
-    const metroId = ref.cityById.get(cityId)?.metro_id ?? cityId;
-    const metro = ref.cityById.get(metroId);
-    if (!metro) return;
-    const k = key(country, cityId);
-    const c = map.get(k) ?? { fromCountry: country, fromName: ref.countries.find((x) => x.code === country)?.name ?? country, cityId: metroId, cityName: metro.name, trips: 0, requests: 0 };
-    c[field]++;
-    map.set(k, c);
-  };
-  for (const t of trips ?? []) bump(t.from_country, t.to_city_id, "trips");
-  for (const r of reqs ?? []) if (r.from_country) bump(r.from_country, r.deliver_city_id, "requests");
-  return [...map.values()].sort((a, b) => b.trips + b.requests - (a.trips + a.requests)).slice(0, 12);
+  const { data } = await db.from("trips").select("*").eq("traveller_id", userId).eq("status", "open").gte("arrival_date", todayIst()).order("arrival_date").limit(1).maybeSingle();
+  return data;
 }
 
 export interface MatchView {

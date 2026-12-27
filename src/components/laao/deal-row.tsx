@@ -4,15 +4,17 @@ import { Link } from "@/i18n/navigation";
 import { formatInr } from "@/lib/money";
 import { thingFor } from "@/lib/things";
 import { cn } from "@/lib/utils";
+import { byUrgency } from "@/server/deals/nextStep";
 import type { DealSummary } from "@/server/queries";
 import { describeNextStep } from "./next-step";
 import { Thing } from "./thing";
 
 const statusKey = (deal: DealSummary) => (deal.kind === "pickup" && deal.status === "PURCHASED" ? "status_COLLECTED" : `status_${deal.status}` as const);
 
-const steps = (deals: DealSummary[], viewerId: string) => Promise.all(deals.map(async (deal) => ({
+/** Each deal with its next step, most urgent first and the ones waiting on somebody else last. */
+export const steps = (deals: DealSummary[], viewerId: string) => Promise.all(deals.map(async (deal) => ({
   deal, next: await describeNextStep(deal, deal.traveller_id === viewerId ? "traveller" : "requester", deal.otherName, deal.iRated, deal.pickup),
-}))).then((all) => [...all.filter((d) => d.next.yours), ...all.filter((d) => !d.next.yours)]);
+}))).then((all) => all.sort((a, b) => byUrgency({ yours: a.next.yours, status: a.deal.status }, { yours: b.next.yours, status: b.deal.status })));
 
 /** Open deals lying in the bag. A yellow tag is yours to do; a white one waits on somebody else; a dashed outline isn't agreed yet. */
 export async function Packing({ deals, viewerId }: { deals: DealSummary[]; viewerId: string }) {

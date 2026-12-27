@@ -1,12 +1,13 @@
 /** Notification events → preference group, title key, default channels. */
 export type NotificationEvent =
   | "new_match" | "offer" | "counter" | "accepted" | "declined" | "expired" | "cancelled" | "purchased" | "collected" | "refused" | "returned" | "return_requested" | "pickup_ready"
-  | "in_transit" | "landed" | "delivered" | "completed" | "rating_request" | "purchase_reminder" | "saved_search_hit" | "message";
+  | "in_transit" | "landed" | "delivered" | "completed" | "rating_request" | "purchase_reminder" | "saved_search_hit" | "message"
+  | "problem" | "problem_resolved" | "circle_joined" | "admin_review";
 
-export type PrefGroup = "new_match" | "offer" | "deal_update" | "message" | "reminder" | "saved_search";
+export type PrefGroup = "new_match" | "offer" | "deal_update" | "message" | "reminder" | "saved_search" | "circle";
 export type Channel = "inapp" | "push" | "email" | "whatsapp";
 
-export const PREF_GROUPS: readonly PrefGroup[] = ["new_match", "offer", "deal_update", "message", "reminder", "saved_search"];
+export const PREF_GROUPS: readonly PrefGroup[] = ["new_match", "offer", "deal_update", "message", "reminder", "saved_search", "circle"];
 export const CHANNELS: readonly Channel[] = ["inapp", "push", "email", "whatsapp"];
 
 export function groupOf(event: NotificationEvent): PrefGroup {
@@ -16,6 +17,7 @@ export function groupOf(event: NotificationEvent): PrefGroup {
     case "message": return "message";
     case "purchase_reminder": case "rating_request": return "reminder";
     case "saved_search_hit": return "saved_search";
+    case "circle_joined": return "circle";
     default: return "deal_update";
   }
 }

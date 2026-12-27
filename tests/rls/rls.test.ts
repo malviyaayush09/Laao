@@ -71,12 +71,15 @@ describe("messages and receipts", () => {
     const heard: Record<string, boolean> = {};
     const join = async (u: TestUser, name: string) => {
       await u.db.realtime.setAuth((await u.db.auth.getSession()).data.session?.access_token ?? null);
-      const ch = u.db.channel(`rls-${name}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `deal_id=eq.${dealId}` }, () => { heard[name] = true; });
+      // "SUBSCRIBED" only means the channel is open. The database starts feeding it a moment later, and says so.
+      let fed = () => {};
+      const ready = new Promise<void>((ok, no) => { fed = ok; setTimeout(() => no(new Error("live updates never started")), 20_000); });
+      const ch = u.db.channel(`rls-${name}`).on("system", {}, (m: { extension?: string; status?: string }) => { if (m.extension === "postgres_changes" && m.status === "ok") fed(); }).on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `deal_id=eq.${dealId}` }, () => { heard[name] = true; });
       await new Promise<void>((ok, no) => ch.subscribe((s, e) => (s === "SUBSCRIBED" ? ok() : s === "CLOSED" ? undefined : no(e ?? new Error(s)))));
+      await ready;
       return () => u.db.removeChannel(ch);
     };
     const leave = await Promise.all([join(B, "party"), join(C, "outsider")]);
-    await new Promise((r) => setTimeout(r, 1500));
     const { data: sent } = await svc.from("messages").insert({ deal_id: dealId, sender_id: A.id, body: "live" }).select("id").single();
     await new Promise((r) => setTimeout(r, 4000));
     await svc.from("messages").delete().eq("id", sent?.id ?? "");
@@ -243,6 +246,34 @@ describe("hardening", () => {
     const r = await B.db.from("consents").insert({ user_id: B.id, purpose: "marketing", granted: false, policy_version: "x", captured_at: "2020-01-01T00:00:00Z" });
     expect(r.error).not.toBeNull();
     expect((await B.db.from("consents").insert({ user_id: B.id, purpose: "marketing", granted: false, policy_version: "x" })).error).toBeNull();
+  });
+});
+
+describe("problem reports and request photos", () => {
+  it("what someone reports is hidden from everybody but them and moderators", async () => {
+    const { data } = await svc.from("reports").insert({ reporter_id: A.id, target_kind: "user", target_id: B.id, reason: "other", details: "RLS report" }).select("id").single();
+    const id = data?.id ?? "";
+    const seen = async (u: TestUser) => (await u.db.from("reports").select("id").eq("id", id)).data?.length;
+    expect([await seen(A), await seen(B), await seen(C)]).toEqual([1, 0, 0]);
+    await A.db.from("reports").update({ status: "dismissed", resolution_note: "mine" }).eq("id", id);
+    expect((await svc.from("reports").select("status, resolution_note").eq("id", id).single()).data).toEqual({ status: "open", resolution_note: null });
+    await svc.from("reports").delete().eq("id", id);
+  });
+  it("photos follow the request, and only the server can add, remove or open them", async () => {
+    const mine = await makeRequest(A.id, "circles");
+    const path = `${mine.id}/rls.png`;
+    expect((await svc.storage.from("request-photos").upload(path, Buffer.from("89504e470d0a1a0a", "hex"), { contentType: "image/png" })).error).toBeNull();
+    await svc.from("request_photos").insert({ request_id: mine.id, storage_path: path });
+    const rows = async (u: TestUser) => (await u.db.from("request_photos").select("id").eq("request_id", mine.id)).data?.length;
+    expect([await rows(A), await rows(C)]).toEqual([1, 0]);
+    expect((await A.db.from("request_photos").insert({ request_id: mine.id, storage_path: "x" })).error).not.toBeNull();
+    for (const u of [A, C]) {
+      await u.db.from("request_photos").delete().eq("request_id", mine.id);
+      expect((await u.db.storage.from("request-photos").download(path)).data).toBeNull();
+      await u.db.storage.from("request-photos").remove([path]);
+    }
+    expect(await rows(A)).toBe(1);
+    expect((await svc.storage.from("request-photos").remove([path])).data).toHaveLength(1);
   });
 });
 

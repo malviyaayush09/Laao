@@ -7,6 +7,8 @@ import { OfferForm } from "@/components/laao/offer-form";
 import { Facts } from "@/components/laao/facts";
 import { ItemList } from "@/components/laao/item-list";
 import { Case } from "@/components/laao/case";
+import { PhotoStrip } from "@/components/laao/photo-strip";
+import { ReportLink } from "@/components/laao/report-link";
 import { Suitcase, Thing } from "@/components/laao/thing";
 import { Alert, Badge } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
@@ -20,6 +22,7 @@ import { landedCost } from "@/server/pricing/landedCost";
 import { loadDuty, loadFees, residentAllowancePaise } from "@/server/pricingData";
 import { myMatches, profilesById, tripCard } from "@/server/queries";
 import { getReference } from "@/server/reference";
+import { requestPhotos } from "@/server/requests/photos";
 import { CancelPostButton } from "../../trips/[id]/cancel-button";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -29,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: data?.title ?? "Request" };
 }
 
-export default async function RequestPage({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ posted?: string; trip?: string }> }) {
+export default async function RequestPage({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ posted?: string; photos?: string; trip?: string }> }) {
   const { locale, id } = await params;
   setRequestLocale(locale);
   const sp = await searchParams;
@@ -40,7 +43,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   if (!req) notFound();
   const [t, tp, trow, tc, tcat, tr, ttrip, tn, tm, ref] = await Promise.all([getTranslations("request"), getTranslations("pickup"), getTranslations("row"), getTranslations("common"), getTranslations("categories"), getTranslations("restricted"), getTranslations("trip"), getTranslations("nav"), getTranslations("match"), getReference()]);
   const mine = req.requester_id === viewer.id;
-  const [people, fees, duty, allowance] = await Promise.all([profilesById([req.requester_id]), loadFees(), loadDuty(req.category_slug), residentAllowancePaise()]);
+  const [trep, photos, people, fees, duty, allowance] = await Promise.all([getTranslations("report"), requestPhotos(req.id), profilesById([req.requester_id]), loadFees(), loadDuty(req.category_slug), residentAllowancePaise()]);
   const owner = req.requester_id ? people.get(req.requester_id) : undefined;
   const city = ref.cityById.get(req.deliver_city_id)?.name ?? req.deliver_city_id;
   const from = req.from_country ? ref.countries.find((c) => c.code === req.from_country)?.name ?? req.from_country : tc("anyCountry");
@@ -78,6 +81,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           [t("category"), tcat(req.category_slug as never)],
           pickupCity ? [tp("weight"), tc("kg", { value: Number(req.est_weight_kg) })] : [t("quantity"), `${req.quantity} (${tc("kg", { value: Math.round(Number(req.est_weight_kg) * req.quantity * 100) / 100 })})`],
         ]} />
+        <PhotoStrip requestId={req.id} photos={photos} canEdit={mine && req.status === "open"} failedBefore={mine && sp.photos === "failed"} />
         {req.notes ? <p className="max-w-(--measure)">{req.notes}</p> : null}
         {req.product_url ? <a href={req.product_url} target="_blank" rel="noreferrer nofollow" className="word self-start">{new URL(req.product_url).hostname}</a> : null}
         {req.restricted_level === "restricted" && req.restricted_reason ? (
@@ -91,6 +95,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           </section>
         ))}
         {mine && req.status === "open" ? <CancelPostButton kind="request" id={req.id} label={t("cancelRequest")} /> : null}
+        {mine ? null : <ReportLink kind="request" id={req.id} label={trep("request")} />}
       </Case>
 
       <aside className="flex flex-col gap-10">

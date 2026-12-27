@@ -4,6 +4,8 @@ import { REFERENCE_TAG } from "@/server/reference";
 import { z } from "zod";
 import { actionViewer } from "@/server/auth";
 import { serviceClient, userClient } from "@/server/db/clients";
+import { problemsOf } from "@/server/deals/problem";
+import { applyDealEvent } from "@/server/deals/service";
 import { CONFIG_TABLES, type ConfigTable } from "@/server/adminConfig";
 import { type ActionResult, fail, ok, toFailure } from "./result";
 
@@ -56,6 +58,27 @@ export async function resolveReport(input: { id: string; status: "actioned" | "d
     revalidatePath("/[locale]/admin", "layout");
     return ok(null);
   } catch (e) {
+    return toFailure(e);
+  }
+}
+
+/** Admin: decides a deal someone reported a problem on. Laao holds no money, so this closes the deal and tells both people why. */
+export async function decideProblem(input: { dealId: string; outcome: "done" | "off"; note: string }): Promise<ActionResult> {
+  try {
+    const admin = await requireAdminAction();
+    const v = z.object({ dealId: z.string().uuid(), outcome: z.enum(["done", "off"]), note: z.string().trim().min(5).max(500) }).parse(input);
+    const problem = (await problemsOf([v.dealId])).get(v.dealId);
+    await applyDealEvent({ dealId: v.dealId, event: v.outcome === "done" ? "resolve_release" : "resolve_refund", actor: "admin", actorId: admin.id });
+    const db = serviceClient();
+    if (problem?.reportId) {
+      const { error } = await db.from("reports").update({ status: "actioned", resolved_by: admin.id, resolution_note: v.note }).eq("id", problem.reportId);
+      if (error) throw error;
+    }
+    await db.from("audit_admin").insert({ admin_id: admin.id, action: `problem_${v.outcome}`, target_kind: "deal", target_id: v.dealId, after: v as never });
+    revalidatePath("/[locale]", "layout");
+    return ok(null);
+  } catch (e) {
+    if (e instanceof Error && e.message === "forbidden") return fail("forbidden");
     return toFailure(e);
   }
 }

@@ -121,7 +121,7 @@ pure personal data.
 | **circles** | name, slug, kind ('email_domain'\|'invite'), email_domain, invite_code (random 10 chars), description, created_by, is_active | |
 | **circle_members** | circle_id, user_id, role ('member'\|'owner'), joined_via ('invite'\|'email'), verified_email_domain, joined_at | unique(circle_id, user_id) |
 | **blocks** | blocker_id, blocked_id, created_at | unique pair |
-| **reports** | reporter_id, target_kind ('user'\|'trip'\|'request'\|'message'\|'deal'), target_id, reason enum, details, status ('open'\|'actioned'\|'dismissed'), resolved_by, resolution_note | |
+| **reports** | reporter_id, target_kind ('user'\|'trip'\|'request'\|'message'\|'deal'), target_id, reason enum, details, status ('open'\|'actioned'\|'dismissed'), resolved_by, resolution_note | A stopped deal's report is linked from the `dispute` event (`payload.report_id`). A circle is reported as the person running it, with `circle:<id>` on the first line of details. |
 
 ### 3.3 Reference / config (admin-editable; readable by all signed-in users unless noted)
 

@@ -13,6 +13,15 @@ export interface NotifyInput {
   dedupeKey: string;
 }
 
+/** Names and titles are typed by people, so they never go into an email as markup. */
+export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Tells everyone with the admin role that something is waiting in Moderation. */
+export async function notifyAdmins(title: string, dedupeKey: string): Promise<void> {
+  const { data } = await serviceClient().from("user_roles").select("user_id").eq("role", "admin").limit(20);
+  await Promise.all((data ?? []).map((a) => notify({ userId: a.user_id, event: "admin_review", params: { title }, link: "/admin/moderation", dedupeKey })));
+}
+
 /** Writes the in-app notification (deduped) and fans out to the user's channels. Never throws. */
 export async function notify(n: NotifyInput): Promise<void> {
   try {
@@ -42,7 +51,7 @@ export async function notify(n: NotifyInput): Promise<void> {
       try {
         if (ch === "email") {
           if (!contacts?.email) { await log(ch, "skipped"); continue; }
-          const r = await email().send({ to: contacts.email, subject: text, text: `${text}\n\n${url}`, html: `<p>${text}</p><p><a href="${url}">Open Laao</a></p>`, tag: n.event });
+          const r = await email().send({ to: contacts.email, subject: text, text: `${text}\n\n${url}`, html: `<p>${escapeHtml(text)}</p><p><a href="${url}">Open Laao</a></p>`, tag: n.event });
           await log(ch, "sent", r.id);
         } else if (ch === "push") {
           const { data: subs } = await db.from("push_subscriptions").select("*").eq("user_id", n.userId);

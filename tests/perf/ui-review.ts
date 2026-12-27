@@ -106,8 +106,20 @@ try {
   const [toCollect, collected, toShare] = [await mkPickup(priya, trip, true, 0), await mkPickup(priya, trip, true, 2), await mkPickup(me, priyaTrip, false, 0)];
   const pool = await Promise.all(["Kindle Paperwhite 16 GB", "Garmin Forerunner 265", "LEGO Technic 42151"].map(async (title) => ({ id: await mkReq(title) })));
   await db.from("matches").insert(pool.map((r, i) => ({ trip_id: trip, request_id: r.id, score: 80 - i * 6, reasons: [{ key: "same_route" }, { key: "lands_before", params: { days: 6 + i * 3 } }, { key: "good_reward" }] })));
+  // A stopped deal with a report and photos, and a circle somebody else runs.
+  const wrong = await mkDeal("Leica D-Lux 8", [["OFFERED", "accept", "traveller"]]);
+  const report = check(await db.from("reports").insert({ reporter_id: priya, target_kind: "deal", target_id: wrong, reason: "other", details: "Rohan asked me to pay the full price before buying it. I said I would pay when we meet, and he stopped replying." }).select("id").single()).id;
+  check(await db.rpc("apply_deal_transition", { p_deal_id: wrong, p_expected: "ACCEPTED", p_event: "dispute", p_actor_id: priya, p_actor_kind: "requester", p_patch: {}, p_payload: { reason: "payment", report_id: report } }));
+  const shown = check(await db.from("deals").select("request_id").eq("id", wrong).single()).request_id ?? "";
+  for (const request of [shown, pool[0]?.id ?? ""]) for (const [i, size] of [300, 340, 380].entries()) {
+    const path = `${request}/review-${i}.png`;
+    check(await db.storage.from("request-photos").upload(path, bigPhoto(size), { contentType: "image/png" }));
+    await db.from("request_photos").insert({ request_id: request, storage_path: path, position: i });
+  }
+  const theirs = check(await db.from("circles").insert({ name: `Review ${tag} flat`, slug: `review-${tag}-3` }).select("id").single()).id;
+  await db.from("circle_members").insert([{ circle_id: theirs, user_id: priya, role: "owner" }, { circle_id: theirs, user_id: me, role: "member" }]);
   const urls: [string, string][] = [
-    ["home", "/"], ["explore", "/explore"], ["explore-requests", "/explore?tab=requests"], ["post-trip", "/post/trip"], ["post-request", "/post/request"],
+    ["home", "/"], ["deal-problem", `/deals/${wrong}`], ["circle-member", `/circles/${theirs}`], ["explore", "/explore"], ["explore-requests", "/explore?tab=requests"], ["post-trip", "/post/trip"], ["post-request", "/post/request"],
     ["trip", `/trips/${trip}`], ["request", `/requests/${pool[0]?.id}`], ["deal-offer", `/deals/${offer}`], ["deal-flying", `/deals/${flying}`], ["chat", `/deals/${flying}/chat`],
     ["post-pickup", "/post/request?kind=pickup"], ["pickup-request", `/requests/${toShare.r}`], ["pickup-collect", `/deals/${toCollect.d}`], ["pickup-collected", `/deals/${collected.d}`], ["pickup-share", `/deals/${toShare.d}`],
     ["circles", "/circles"], ["circle", `/circles/${circle}`], ["join", `/join/${invite.invite_code}`], ["deals", "/deals"], ["profile", "/profile"], ["settings", "/settings"], ["guide", "/guide"], ["guide-pickup", "/guide?for=pickup"],
@@ -203,9 +215,16 @@ try {
   await browser.close();
   if (only.includes("keep")) process.exit(0);
   const mine = [...new Set(ids.filter(Boolean))];
+  // Files first, including those of a run that was kept.
+  const { data: asked } = await db.from("requests").select("id").in("requester_id", mine);
+  const { data: shownPhotos } = await db.from("request_photos").select("storage_path").in("request_id", (asked ?? []).map((q) => q.id));
+  if (shownPhotos?.length) await db.storage.from("request-photos").remove(shownPhotos.map((x) => x.storage_path));
+  await db.from("reports").delete().in("reporter_id", mine);
+  // Deals outlive the people in them, so their messages would sit in Moderation for good.
+  await db.from("messages").delete().in("sender_id", mine);
   await Promise.all([db.from("trips").delete().in("traveller_id", mine), db.from("requests").delete().in("requester_id", mine)]);
   if (photoPaths.length) await db.storage.from("pickup-photos").remove(photoPaths);
-  if (circle) await db.from("circles").delete().like("slug", `review-${tag}%`);
+  await db.from("circles").delete().like("slug", "review-%");
   await Promise.all(mine.map((id) => db.auth.admin.deleteUser(id)));
   lap(`removed ${mine.length} test users`);
 }
