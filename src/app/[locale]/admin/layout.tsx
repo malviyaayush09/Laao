@@ -1,7 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/laao/app-shell";
-import { Link } from "@/i18n/navigation";
+import { NavLink } from "@/components/laao/nav-link";
 import { requireAdmin } from "@/server/auth";
 import { unreadCount } from "@/server/queries";
 
@@ -11,15 +11,16 @@ export default async function AdminLayout({ children, params }: { children: Reac
   const t = await getTranslations("admin");
   return (
     <AppShell unread={await unreadCount(viewer.id)} isAdmin>
-      <nav className="mb-5 flex flex-wrap gap-2 text-sm font-extrabold" aria-label={t("title")}>
-        <Link href="/admin" className="rounded-full bg-surface-2 px-3 py-2">{t("title")}</Link>
-        <Link href="/admin/moderation" className="rounded-full bg-surface-2 px-3 py-2">{t("moderation")}</Link>
-        <Link href="/admin/metrics" className="rounded-full bg-surface-2 px-3 py-2">{t("metrics")}</Link>
-        {["customs_rules", "duty_rates", "restricted_items", "city_aliases", "fees_config"].map((tb) => (
-          <Link key={tb} href={`/admin/config/${tb}`} className="rounded-full bg-surface-2 px-3 py-2">{tb}</Link>
-        ))}
-      </nav>
-      {children}
+      <div className="pad">
+        <nav className="mb-7 flex flex-wrap gap-x-7" aria-label={t("title")}>
+          <NavLink href="/admin/metrics" className="go">{t("metrics")}</NavLink>
+          <NavLink href="/admin/moderation" className="go">{t("moderation")}</NavLink>
+          {(["customs_rules", "duty_rates", "restricted_items", "city_aliases", "fees_config"] as const).map((tb) => (
+            <NavLink key={tb} href={`/admin/config/${tb}`} className="go">{t(`table_${tb}`)}</NavLink>
+          ))}
+        </nav>
+        {children}
+      </div>
     </AppShell>
   );
 }

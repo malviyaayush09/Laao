@@ -6,7 +6,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { Link, useRouter } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
 import { inviteCode, keepInvite, returnTo } from "@/lib/return-to";
 import { useKeepTyped } from "@/lib/use-keep-typed";
 import { settle } from "@/lib/settle";
@@ -61,23 +60,23 @@ export function SignInForm({ phoneEnabled, googleEnabled, googleFailed, next }: 
           {googleEnabled ? (
             <>
               {/* A plain link: it leaves the app, and must work before the page is ready. */}
-              <a href={`/api/auth/google${inviteCode(next) ? `?next=${encodeURIComponent(returnTo(next))}` : ""}`} className={cn(buttonVariants({ variant: "secondary", size: "full" }), "gap-3 bg-surface ring-1 ring-control hover:bg-surface hover:ring-fg")}>
+              <a href={`/api/auth/google${inviteCode(next) ? `?next=${encodeURIComponent(returnTo(next))}` : ""}`} className={buttonVariants({ variant: "secondary", size: "full", className: "max-lg:text-base" })}>
                 <GoogleIcon />{t("google")}
               </a>
-              <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t("or")}</p>
+              <p className="text-quiet">{t("or")}</p>
             </>
           ) : null}
           {phoneEnabled ? (
-            <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1">
+            <div role="tablist" className="flex gap-6">
               {(["phone", "email"] as const).map((m) => (
                 <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setTarget(""); }}
-                  className={`min-h-11 rounded-lg font-extrabold ${mode === m ? "bg-surface shadow" : "text-muted"}`}>
+                  className={`head pick ${mode === m ? "underline decoration-4 underline-offset-8" : "text-quiet"}`}>
                   {m === "phone" ? t("phoneTab") : t("emailTab")}
                 </button>
               ))}
             </div>
           ) : null}
-          <form onSubmit={send} className="flex flex-col gap-4" noValidate>
+          <form onSubmit={send} className="flex flex-col gap-5" noValidate>
             {mode === "email" ? (
               <Field label={t("emailLabel")} htmlFor="email">
                 <Input id="email" name="email" type="email" inputMode="email" autoComplete="email" required value={target} onChange={(e) => setTarget(e.target.value)} />
@@ -92,19 +91,19 @@ export function SignInForm({ phoneEnabled, googleEnabled, googleFailed, next }: 
           </form>
         </>
       ) : (
-        <form onSubmit={verify} className="flex flex-col gap-4" noValidate>
-          <p className="text-[15px]">{t("codeSentTo", { target })}</p>
+        <form onSubmit={verify} className="flex flex-col gap-5" noValidate>
+          <p className="text-lg">{t("codeSentTo", { target })}</p>
           <Field label={t("codeLabel")} htmlFor="code">
             <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6,10}" maxLength={10} required
-              className="text-lg font-extrabold tabular-nums tracking-[0.16em]" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
+              className="code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
           </Field>
           {error ? <Alert>{error}</Alert> : null}
           <Button type="submit" size="full" disabled={pending || code.length < 6}>{pending ? t("verifying") : t("verify")}</Button>
-          <Button variant="ghost" className="self-start" onClick={() => { setSent(false); setCode(""); setError(null); }}>{t("changeTarget")}</Button>
+          <Button variant="word" className="self-start" onClick={() => { setSent(false); setCode(""); setError(null); }}>{t("changeTarget")}</Button>
         </form>
       )}
-      <p className="text-xs text-muted">
-        <Link href="/legal/terms" className="underline decoration-control underline-offset-4">{t("consent")}</Link>
+      <p className="text-sm">
+        <Link href="/legal/terms" className="word font-normal">{t("consent")}</Link>
       </p>
     </div>
   );

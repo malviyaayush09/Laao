@@ -43,37 +43,37 @@ export function OnboardingForm({ next, initialName, locale, cities }: { next: st
 
   return (
     <form ref={typed} onSubmit={step === 3 ? finish : (e) => { e.preventDefault(); setStep(step + 1); }} className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-3 gap-1.5" aria-hidden>{[1, 2, 3].map((n) => <span key={n} className={`h-1 rounded-full ${n <= step ? "bg-fg" : "bg-line"}`} />)}</div>
-        <p className="text-xs text-muted">{t("step", { current: step, total: 3 })}</p>
+      <div className="flex flex-col gap-3">
+        <div className="belt mt-1" aria-hidden><span style={{ width: `calc(${(step / 3) * 100}% - 0.75rem)` }} /></div>
+        <p className="text-quiet">{t("step", { current: step, total: 3 })}</p>
       </div>
-            {step === 1 ? (
+      {step === 1 ? (
         <>
-          <h1 className="text-2xl">{t("nameTitle")}</h1>
+          <h1 className="title">{t("nameTitle")}</h1>
           <Field label={t("nameLabel")} htmlFor="name">
             <Input id="name" autoComplete="name" required minLength={2} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           </Field>
-          <Button type="submit" size="full" disabled={name.trim().length < 2}>{tc("next")}</Button>
+          <Button type="submit" size="big" className="self-start" disabled={name.trim().length < 2}>{tc("next")}</Button>
         </>
       ) : null}
       {step === 2 ? (
         <>
-          <h1 className="text-2xl">{t("cityTitle")}</h1>
+          <h1 className="title">{t("cityTitle")}</h1>
           <Field label={t("cityLabel")} htmlFor="city">
             <Select id="city" required value={city} onChange={(e) => setCity(e.target.value)}>
               <option value="" disabled />
               {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </Field>
-          <div className="flex gap-3">
-            <Button variant="secondary" onClick={() => setStep(1)}>{tc("back")}</Button>
-            <Button type="submit" className="flex-1" disabled={!city}>{tc("next")}</Button>
+          <div className="acts">
+            <Button variant="word" onClick={() => setStep(1)}>{tc("back")}</Button>
+            <Button type="submit" size="big" disabled={!city}>{tc("next")}</Button>
           </div>
         </>
       ) : null}
       {step === 3 ? (
         <>
-          <h1 className="text-2xl">{t("langTitle")}</h1>
+          <h1 className="title">{t("langTitle")}</h1>
           <Field label={t("langLabel")} htmlFor="lang">
             <Select id="lang" value={lang} onChange={(e) => setLang(e.target.value === "hi" ? "hi" : "en")}>
               <option value="en">English</option>
@@ -83,14 +83,14 @@ export function OnboardingForm({ next, initialName, locale, cities }: { next: st
           <div className="flex flex-col">
             <Checkbox name="consentAccount" checked={consent} onChange={(e) => setConsent(e.target.checked)} required
               label={t("consentAccount")} />
-            <Link href="/legal/privacy" target="_blank" className="ml-8 flex min-h-11 items-center self-start text-sm underline decoration-control underline-offset-4">{t("readPolicy")}</Link>
+            <Link href="/legal/privacy" target="_blank" className="word ml-10 self-start">{t("readPolicy")}</Link>
             <Checkbox name="consentEmail" checked={email} onChange={(e) => setEmail(e.target.checked)} label={t("consentEmail")} />
             <Checkbox name="consentWhatsapp" checked={wa} onChange={(e) => setWa(e.target.checked)} label={t("consentWhatsapp")} />
           </div>
           {error ? <Alert>{error}</Alert> : null}
-          <div className="flex gap-3">
-            <Button variant="secondary" onClick={() => setStep(2)}>{tc("back")}</Button>
-            <Button type="submit" className="flex-1" disabled={!consent || pending}>{pending ? tc("saving") : t("finish")}</Button>
+          <div className="acts">
+            <Button variant="word" onClick={() => setStep(2)}>{tc("back")}</Button>
+            <Button type="submit" size="big" disabled={!consent || pending}>{pending ? tc("saving") : t("finish")}</Button>
           </div>
         </>
       ) : null}

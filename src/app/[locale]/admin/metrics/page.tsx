@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { Card } from "@/components/ui/card";
 import { formatInr } from "@/lib/money";
 import { serviceClient } from "@/server/db/clients";
 import { getReference } from "@/server/reference";
@@ -41,33 +40,33 @@ export default async function MetricsPage() {
     [t("metric_requests"), String(R.filter((x) => x.status === "open").length)],
     [t("metric_matches"), String(M.length)],
     [t("metric_deals"), String(D.length)],
-    [t("metric_ratio"), shoppers ? `${travellers} : ${shoppers}` : "—"],
-    [t("metric_conversion"), matchedReqs.size ? `${Math.round((dealReqs.size / matchedReqs.size) * 100)}%` : "—"],
-    [t("metric_ttfm"), medianHrs === null ? "—" : `${medianHrs} h`],
+    [t("metric_ratio"), shoppers ? `${travellers} to ${shoppers}` : t("none")],
+    [t("metric_conversion"), matchedReqs.size ? `${Math.round((dealReqs.size / matchedReqs.size) * 100)}%` : t("none")],
+    [t("metric_ttfm"), medianHrs === null ? t("none") : `${medianHrs} h`],
     [t("metric_gmv"), formatInr(completed.reduce((s, d) => s + d.item_value_paise, 0))],
     [t("metric_take"), formatInr(completed.reduce((s, d) => s + d.fee_paise, 0))],
-    [t("metric_disputes"), D.length ? `${Math.round((D.filter((d) => d.status === "DISPUTED").length / D.length) * 1000) / 10}%` : "—"],
+    [t("metric_disputes"), D.length ? `${Math.round((D.filter((d) => d.status === "DISPUTED").length / D.length) * 1000) / 10}%` : t("none")],
   ];
   const corridors = new Map<string, { trips: number; requests: number }>();
-  for (const x of T) { const k = `${x.from_country} – ${ref.cityById.get(x.to_city_id)?.name ?? x.to_city_id}`; corridors.set(k, { trips: (corridors.get(k)?.trips ?? 0) + 1, requests: corridors.get(k)?.requests ?? 0 }); }
-  for (const x of R) { const k = `${x.from_country ?? "Any"} – ${ref.cityById.get(x.deliver_city_id)?.name ?? x.deliver_city_id}`; corridors.set(k, { trips: corridors.get(k)?.trips ?? 0, requests: (corridors.get(k)?.requests ?? 0) + 1 }); }
+  for (const x of T) { const k = `${x.from_country} to ${ref.cityById.get(x.to_city_id)?.name ?? x.to_city_id}`; corridors.set(k, { trips: (corridors.get(k)?.trips ?? 0) + 1, requests: corridors.get(k)?.requests ?? 0 }); }
+  for (const x of R) { const k = `${x.from_country ?? "Any"} to ${ref.cityById.get(x.deliver_city_id)?.name ?? x.deliver_city_id}`; corridors.set(k, { trips: corridors.get(k)?.trips ?? 0, requests: (corridors.get(k)?.requests ?? 0) + 1 }); }
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="text-xl">{t("metrics")}</h1>
-      <div className="grid grid-cols-2 gap-3">
-        {metrics.map(([label, value]) => (
-          <Card key={label}><p className="text-sm text-muted">{label}</p><p className="text-xl font-extrabold">{value}</p></Card>
-        ))}
-      </div>
-      <h2 className="text-lg">{t("perCorridor")}</h2>
-      <table className="w-full text-left text-[15px]">
-        <thead><tr><th className="py-2">{t("corridor")}</th><th>{t("metric_trips")}</th><th>{t("metric_requests")}</th></tr></thead>
-        <tbody>
-          {[...corridors.entries()].sort((a, b) => b[1].trips + b[1].requests - (a[1].trips + a[1].requests)).map(([k, v]) => (
-            <tr key={k} className="border-t border-line"><td className="py-2">{k}</td><td>{v.trips}</td><td>{v.requests}</td></tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="grid items-start gap-9 lg:grid-cols-2">
+      <section className="paper sheet">
+        <h1 className="title mb-5">{t("metrics")}</h1>
+        <dl className="sum lines">{metrics.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      </section>
+      <section className="paper sheet min-w-0 overflow-x-auto">
+        <h2 className="head mb-4">{t("perCorridor")}</h2>
+        <table className="grid-table">
+          <thead><tr><th>{t("corridor")}</th><th>{t("metric_trips")}</th><th>{t("metric_requests")}</th></tr></thead>
+          <tbody>
+            {[...corridors.entries()].sort((a, b) => b[1].trips + b[1].requests - (a[1].trips + a[1].requests)).map(([k, v]) => (
+              <tr key={k}><td>{k}</td><td>{v.trips}</td><td>{v.requests}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }

@@ -13,40 +13,40 @@ export function ConfigRow({ table, id, fields, values }: { table: string; id: st
   const t = useTranslations("admin");
   const tc = useTranslations("common");
   const [state, setState] = useState<Record<string, V>>(values as Record<string, V>);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
   return (
-    <form className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-2" onSubmit={(e) => {
+    <form className="ask grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(e) => {
       e.preventDefault();
       start(async () => {
         const r = await saveConfigRow({ table, id, values: state });
-        setMsg(r.ok ? "✓" : tc("error"));
+        setMsg({ ok: r.ok, text: r.ok ? tc("saved") : tc("error") });
         if (r.ok) router.refresh();
       });
     }}>
-      {id ? null : <p className="font-extrabold sm:col-span-2">+ {t("editRow")}</p>}
+      {id ? null : <h2 className="head col-span-full">{t("newRow")}</h2>}
       {fields.map((f) => {
         const v = state[f];
         const fid = `${id ?? "new"}-${f}`;
         if (typeof v === "boolean" || f === "needs_verification" || f === "applies_in_phase1") {
           return (
-            <label key={f} htmlFor={fid} className="flex min-h-11 items-center gap-2 text-sm">
-              <input id={fid} type="checkbox" checked={Boolean(v)} onChange={(e) => setState((s) => ({ ...s, [f]: e.target.checked }))} className="size-5" />
-              {f}
+            <label key={f} htmlFor={fid} className="flex min-h-11 items-center gap-3 self-end">
+              <input id={fid} type="checkbox" checked={Boolean(v)} onChange={(e) => setState((s) => ({ ...s, [f]: e.target.checked }))} className="tick" />
+              {f.replaceAll("_", " ")}
             </label>
           );
         }
         return (
-          <label key={f} htmlFor={fid} className="flex flex-col gap-1 text-sm font-extrabold">
-            {f}
+          <label key={f} htmlFor={fid} className="flex min-w-0 flex-col gap-1 font-bold">
+            {f.replaceAll("_", " ")}
             <Input id={fid} value={v === null || v === undefined ? "" : String(v)} onChange={(e) => setState((s) => ({ ...s, [f]: e.target.value === "" ? null : e.target.value }))} />
           </label>
         );
       })}
-      <div className="flex items-center gap-2 sm:col-span-2">
+      <div className="acts col-span-full">
         <Button type="submit" disabled={pending}>{t("saveRow")}</Button>
-        {msg ? <Alert tone={msg === "✓" ? "ok" : "warn"} className="py-1">{msg}</Alert> : null}
+        {msg ? <Alert tone={msg.ok ? "ok" : "warn"}>{msg.text}</Alert> : null}
       </div>
     </form>
   );

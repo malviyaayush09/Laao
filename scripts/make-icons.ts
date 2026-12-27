@@ -1,4 +1,4 @@
-/** Generates simple PNG app icons (magenta tile, paper "L" + dashed route) with no image libraries. */
+/** Generates simple PNG app icons (a yellow luggage tag marked L, on the wine-red shell) with no image libraries. */
 import { writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 
@@ -18,19 +18,26 @@ function chunk(type: string, data: Buffer): Buffer {
   const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td));
   return Buffer.concat([len, td, crc]);
 }
+const SHELL = [0x4a, 0x12, 0x20], TAG = [0xff, 0xd9, 0x4a], INK = [0x2b, 0x0a, 0x12];
+/** The picture on a 64-unit square, the same as public/icons/icon.svg. */
+function colourAt(x: number, y: number): number[] {
+  const inTag = x < 56 && y > 16 && y < 48 && x > 8 + Math.max(0, Math.abs(y - 32) - 5);
+  if (!inTag || Math.hypot(x - 18, y - 32) < 3.5) return SHELL;
+  const inL = (x > 29 && x < 35.5 && y > 22 && y < 42) || (x > 29 && x < 47 && y > 36 && y < 42);
+  return inL ? INK : TAG;
+}
 function png(size: number, maskable: boolean): Buffer {
-  const magenta = [0xd6, 0x12, 0x7e], paper = [0xfb, 0xfb, 0xf2];
   const rows: Buffer[] = [];
-  const pad = maskable ? 0.2 : 0.12;
+  const zoom = maskable ? 1.18 : 1, fine = 4;
   for (let y = 0; y < size; y++) {
     const row = Buffer.alloc(1 + size * 3);
     for (let x = 0; x < size; x++) {
-      const u = x / size, v = y / size;
-      const inL = (u > 0.3 && u < 0.42 && v > 0.22 && v < 0.74) || (u > 0.3 && u < 0.68 && v > 0.64 && v < 0.74);
-      const dash = v > 0.8 && v < 0.83 && u > 0.3 && u < 0.7 && Math.floor(u * 20) % 2 === 0;
-      const inside = maskable || (u > pad / 3 && u < 1 - pad / 3 && v > pad / 3 && v < 1 - pad / 3);
-      const c = !inside ? paper : inL || dash ? paper : magenta;
-      row.set(c, 1 + x * 3);
+      const sum = [0, 0, 0];
+      for (let i = 0; i < fine * fine; i++) {
+        const u = ((x + ((i % fine) + 0.5) / fine) / size - 0.5) * 64 * zoom + 32, v = ((y + (Math.floor(i / fine) + 0.5) / fine) / size - 0.5) * 64 * zoom + 32;
+        colourAt(u, v).forEach((c, n) => { sum[n] = (sum[n] ?? 0) + c; });
+      }
+      row.set(sum.map((c) => Math.round(c / (fine * fine))), 1 + x * 3);
     }
     rows.push(row);
   }

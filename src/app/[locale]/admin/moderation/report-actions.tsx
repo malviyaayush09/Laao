@@ -9,9 +9,9 @@ export function ReportActions({ id, actionLabel, dismissLabel }: { id: string; a
   const router = useRouter();
   const go = (status: "actioned" | "dismissed") => start(async () => { await resolveReport({ id, status }); router.refresh(); });
   return (
-    <div className="flex gap-2">
+    <div className="acts pt-2">
       <Button disabled={pending} onClick={() => go("actioned")}>{actionLabel}</Button>
-      <Button variant="secondary" disabled={pending} onClick={() => go("dismissed")}>{dismissLabel}</Button>
+      <Button variant="word" disabled={pending} onClick={() => go("dismissed")}>{dismissLabel}</Button>
     </div>
   );
 }

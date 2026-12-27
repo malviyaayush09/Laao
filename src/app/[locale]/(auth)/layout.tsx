@@ -1,13 +1,19 @@
 import type { ReactNode } from "react";
-import { Link } from "@/i18n/navigation";
+import { Case } from "@/components/laao/case";
+import { PublicBar } from "@/components/laao/public-bar";
+import { Suitcase } from "@/components/laao/thing";
 
+/** Joining: the form lies in the open bag; the others are already packed and waiting. */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-[26rem] px-5">
-      <header className="flex h-16 items-center">
-        <Link href="/" className="flex min-h-11 items-center text-lg font-extrabold tracking-tight">Laao</Link>
-      </header>
-      <main id="main" className="pb-12 pt-[8vh]">{children}</main>
-    </div>
+    <>
+      <PublicBar />
+      <main id="main" className="pb-12">
+        <div className="duo duo-even">
+          <Case inner="lg:min-h-[34rem]"><div className="max-w-(--form)">{children}</div></Case>
+          <aside aria-hidden className="self-end max-lg:hidden"><div className="queue"><Suitcase id="b" kg={9} /><Suitcase id="a" kg={4} /><Suitcase id="d" kg={12} /></div></aside>
+        </div>
+      </main>
+    </>
   );
 }

@@ -1,16 +1,17 @@
 import type { MetadataRoute } from "next";
+import { THEME_COLOR } from "@/lib/theme-color";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Laao — get it brought home",
+    name: "Laao: get it brought home",
     short_name: "Laao",
     description: "Match travellers flying into India with people who want something bought abroad.",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#fbfbf2",
-    theme_color: "#d6127e",
+    background_color: THEME_COLOR.shell,
+    theme_color: THEME_COLOR.shell,
     lang: "en-IN",
     categories: ["shopping", "travel", "lifestyle"],
     icons: [

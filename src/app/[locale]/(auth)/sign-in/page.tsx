@@ -29,8 +29,8 @@ export default async function SignInPage({ params, searchParams }: { params: Pro
   const { title, subtitle } = await heading(searchParams);
   return (
     <>
-      <h1 className="break-words text-2xl">{title}</h1>
-      <p className="mt-2 text-muted">{subtitle}</p>
+      <h1 className="title">{title}</h1>
+      <p className="mt-3 text-lg">{subtitle}</p>
       <SignInForm phoneEnabled={process.env.NEXT_PUBLIC_AUTH_PHONE_ENABLED === "true"} googleEnabled={googleEnabled()} googleFailed={error === "google"} next={next} />
     </>
   );

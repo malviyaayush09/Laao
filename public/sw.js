@@ -1,5 +1,5 @@
 /* Laao service worker (hand-written): offline shell, network-first pages, cache-first static assets, web push. */
-const VERSION = "laao-v3";
+const VERSION = "laao-v4";
 const SHELL = ["/offline.html", "/icons/icon-192.png", "/icons/icon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
