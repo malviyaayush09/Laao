@@ -94,6 +94,8 @@
     "verifying": "Checking…",
     "changeTarget": "Use a different number or email",
     "google": "Continue with Google",
+    "or": "or use your email",
+    "googleFailed": "Google sign-in didn’t finish. Try again, or use your email.",
     "invalidCode": "That code did not work. Check it and try again.",
     "tooMany": "Too many attempts. Wait a few minutes and try again.",
     "phoneDisabled": "Phone sign-in is switched off in this environment. Use email.",

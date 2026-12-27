@@ -1,18 +1,20 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
+import { GoogleIcon } from "@/components/laao/google-icon";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { Link, useRouter } from "@/i18n/navigation";
-import { keepInvite, returnTo } from "@/lib/return-to";
+import { cn } from "@/lib/utils";
+import { inviteCode, keepInvite, returnTo } from "@/lib/return-to";
 import { useKeepTyped } from "@/lib/use-keep-typed";
 import { settle } from "@/lib/settle";
 import { sendEmailCode, sendPhoneCode, verifyEmailCode, verifyPhoneCode } from "@/server/actions/auth";
 
 type Mode = "email" | "phone";
 
-export function SignInForm({ phoneEnabled, next }: { phoneEnabled: boolean; next?: string }) {
+export function SignInForm({ phoneEnabled, googleEnabled, googleFailed, next }: { phoneEnabled: boolean; googleEnabled: boolean; googleFailed: boolean; next?: string }) {
   const t = useTranslations("auth");
   const router = useRouter();
   const typed = useKeepTyped<HTMLDivElement>();
@@ -55,6 +57,16 @@ export function SignInForm({ phoneEnabled, next }: { phoneEnabled: boolean; next
     <div ref={typed} className="mt-8 flex flex-col gap-5">
       {!sent ? (
         <>
+          {googleFailed && !error ? <Alert>{t("googleFailed")}</Alert> : null}
+          {googleEnabled ? (
+            <>
+              {/* A plain link: it leaves the app, and must work before the page is ready. */}
+              <a href={`/api/auth/google${inviteCode(next) ? `?next=${encodeURIComponent(returnTo(next))}` : ""}`} className={cn(buttonVariants({ variant: "secondary", size: "full" }), "gap-3 bg-surface ring-1 ring-control hover:bg-surface hover:ring-fg")}>
+                <GoogleIcon />{t("google")}
+              </a>
+              <p className="flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t("or")}</p>
+            </>
+          ) : null}
           {phoneEnabled ? (
             <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1">
               {(["phone", "email"] as const).map((m) => (

@@ -468,7 +468,7 @@ Most mutations are Server Actions; API routes exist only for cron, webhooks, pus
 | `NEXT_PUBLIC_SITE_URL` | P1 | |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | P1 | local values printed by `supabase start` |
 | `SUPABASE_SERVICE_ROLE_KEY` | P1 | server only |
-| `SUPABASE_AUTH_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_GOOGLE_SECRET` | P1 | optional; read by `config.toml` via `env()`; Google button hidden if unset |
+| `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` | P1 | shows "Continue with Google"; the client ID and secret live only in the Supabase dashboard |
 | `CRON_SECRET` | P1 | |
 | `HANDOVER_CODE_SECRET` | P1 | 32+ random bytes |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | P1 | generated locally, free |

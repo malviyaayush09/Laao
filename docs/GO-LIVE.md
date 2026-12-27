@@ -2,12 +2,15 @@
 
 ## Before strangers use it
 - [ ] A customs lawyer has answered LEGAL_TODO #7: may travellers carry goods for others for a reward?
-- [ ] Terms and Privacy reviewed (they are marked DRAFT), with Cloudflare, Supabase and Resend named as processors
+- [ ] Terms and Privacy reviewed (they are marked DRAFT), with Cloudflare, Supabase, Resend and Google named as processors
 - [ ] A real contact address for complaints is on the site
 
 ## Accounts (owner)
 1. **Cloudflare**: create the account, add Workers Paid ($5/month), and buy or add the domain.
 2. **Supabase**: a second project, region Mumbai. Free projects pause when idle, so use Pro once real people rely on it.
+   For Google sign-in: Authentication → Providers → Google (client ID and secret), and add `<live address>/api/auth/callback`
+   under Authentication → URL Configuration → Redirect URLs. In Google, add this project's callback address to the same client,
+   and make sure the app is "In production". Then set `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=true`.
 3. **Resend**: add the domain and its DNS records, then create a separate API key for live.
 
 ## Settings

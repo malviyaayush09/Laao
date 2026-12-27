@@ -159,6 +159,14 @@ The owner approved this after pick up and bring, which works only inside a circl
 - Checked: `tests/e2e/circles.spec.ts`, 4 new access tests in `tests/rls`, no overflow on 22 screens at 360–1920 px.
 - Not done: see `docs/BACKLOG.md` (joining alerts, reporting a circle, renaming). Hindi text needs a native check.
 
+### Continue with Google (27 Dec 2026, branch `google-sign-in`)
+
+Email codes reach only the owner until a domain is verified in Resend, so the owner asked for Google sign-in.
+- `/api/auth/google` starts it, `/api/auth/callback` finishes it. Invites survive the trip, and Google's name fills in the first onboarding step.
+- The button is hidden unless `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=true`.
+- Checked with a stand-in for Google (`tests/e2e/google.spec.ts`) on Next.js and on Cloudflare's runtime.
+- Not checked: the real Google, which needs the owner's client ID and secret in Supabase.
+
 ## Phase 2 — Trust and money
 
 - [ ] Razorpay Route behind PaymentProvider: order, held transfer, release, reverse, refund
