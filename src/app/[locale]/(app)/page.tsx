@@ -2,6 +2,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState, MatchReasons, RequestCard, TripCard } from "@/components/laao/cards";
 import { DealRow } from "@/components/laao/deal-row";
+import { ChevronRightIcon, HelpIcon } from "@/components/laao/icons";
 import { WorldMap } from "@/components/laao/world-map";
 import { Link, redirect } from "@/i18n/navigation";
 import { getViewer } from "@/server/auth";
@@ -17,7 +18,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   if (!viewer) return <Landing />;
   if (!viewer.profile.onboarded_at) return redirect({ href: "/onboarding", locale });
 
-  const [t, tr, ref] = await Promise.all([getTranslations("home"), getTranslations("row"), getReference()]);
+  const [t, tg, tr, ref] = await Promise.all([getTranslations("home"), getTranslations("guide"), getTranslations("row"), getReference()]);
   const [deals, matches, corridors] = await Promise.all([myDeals(viewer.id), myMatches({ limit: 5 }), corridorStats(ref)]);
   const active = deals.filter((d) => !TERMINAL_STATUSES.includes(d.status)).slice(0, 4);
   const [requesters, travellers] = await Promise.all([
@@ -34,6 +35,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <div className="flex min-w-0 max-w-2xl flex-col gap-10">
         <section aria-labelledby="deals-h" className="flex flex-col gap-3">
           <h1 className="text-xl">{t("greeting", { name: viewer.profile.display_name })}</h1>
+          {deals.length === 0 ? (
+            <Link href="/guide" className="grid min-h-16 grid-cols-[auto_1fr_auto] items-center gap-4 rounded-xl bg-surface px-4 py-3 ring-1 ring-line hover:ring-fg">
+              <HelpIcon />
+              <span><span className="block text-sm text-muted">{tg("newHere")}</span><span className="block font-semibold">{tg("open")}</span></span>
+              <ChevronRightIcon className="text-muted" />
+            </Link>
+          ) : null}
           <h2 id="deals-h" className="sr-only">{t("yourDeals")}</h2>
           {active.length === 0 ? (
             <EmptyState action={

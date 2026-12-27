@@ -11,7 +11,7 @@ const ROUTES: WorldRoute[] = [
 ];
 
 export async function Landing() {
-  const [t, ref] = await Promise.all([getTranslations("landing"), getReference()]);
+  const [t, tn, ref] = await Promise.all([getTranslations("landing"), getTranslations("nav"), getReference()]);
   const labels: WorldLabel[] = [...new Set(ROUTES.map((r) => r.country))].map((c) => ({ country: c, name: ref.countries.find((x) => x.code === c)?.name ?? c }));
   const steps = (["how1", "how2", "how3", "how4"] as const).map((k) => ({ title: t(`${k}Title`), body: t(k) }));
   const line = (label: string, value: string, cls = "") => (
@@ -23,6 +23,7 @@ export async function Landing() {
         <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <p className="text-lg font-extrabold tracking-tight">Laao</p>
           <nav className="flex items-center gap-5 text-sm font-semibold">
+            <Link href="/guide" className="flex min-h-11 items-center">{tn("guide")}</Link>
             <Link href="/" locale="hi" className="flex min-h-11 items-center">हिन्दी</Link>
             <Link href="/sign-in" className="flex min-h-11 items-center">{(await getTranslations("common"))("signIn")}</Link>
           </nav>

@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
-import { AdminIcon, BellIcon, DealsIcon, ExploreIcon, HomeIcon, PostIcon, ProfileIcon, SettingsIcon } from "./icons";
+import { AdminIcon, BellIcon, DealsIcon, ExploreIcon, HelpIcon, HomeIcon, PostIcon, ProfileIcon, SettingsIcon } from "./icons";
 import { NavLink } from "./nav-link";
 import { Pwa } from "./pwa";
 
@@ -26,6 +26,7 @@ export async function AppShell({ children, unread, isAdmin }: { children: ReactN
         <nav aria-label={t("primary")} className="flex flex-1 flex-col gap-0.5">
           {tabs.map((tab) => <NavLink key={tab.href} href={tab.href} exact={tab.exact} className={side} activeClassName={sideActive}>{tab.icon}{tab.label}</NavLink>)}
           <span className="flex-1" />
+          <NavLink href="/guide" className={side} activeClassName={sideActive}><HelpIcon />{t("guide")}</NavLink>
           <NavLink href="/notifications" className={side} activeClassName={sideActive}><BellIcon />{t("notifications")}{badge}</NavLink>
           <NavLink href="/settings" className={side} activeClassName={sideActive}><SettingsIcon />{t("settings")}</NavLink>
           {isAdmin ? <NavLink href="/admin" className={side} activeClassName={sideActive}><AdminIcon />{t("admin")}</NavLink> : null}
@@ -35,6 +36,7 @@ export async function AppShell({ children, unread, isAdmin }: { children: ReactN
       <div className="min-w-0">
         <header className="tabbar flex h-14 items-center justify-between px-4 lg:hidden">
           <Link href="/" className="flex min-h-11 items-center text-lg font-extrabold tracking-tight">Laao</Link>
+          <Link href="/guide" className="ml-auto flex size-11 items-center justify-center" aria-label={t("guide")}><HelpIcon /></Link>
           <Link href="/notifications" className="relative -mr-2.5 flex size-11 items-center justify-center" aria-label={unread > 0 ? `${t("notifications")} (${unread})` : t("notifications")}>
             <BellIcon />
             {unread > 0 ? <span className="absolute right-1 top-1 min-w-4.5 rounded-full bg-fg px-1 text-center text-[11px] font-semibold leading-[18px] text-bg" aria-hidden>{unread > 9 ? "9+" : unread}</span> : null}

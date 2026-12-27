@@ -8,10 +8,11 @@ import { SettingsForm, SignOutButton } from "./settings-form";
 export default async function SettingsPage({ params }: { params: Promise<{ locale: string }> }) {
   setRequestLocale((await params).locale);
   await requireViewer();
-  const [t, ta, tl] = await Promise.all([getTranslations("settings"), getTranslations("auth"), getTranslations("legal")]);
+  const [t, ta, tl, tn] = await Promise.all([getTranslations("settings"), getTranslations("auth"), getTranslations("legal"), getTranslations("nav")]);
   const theme = (await cookies()).get("theme")?.value ?? "system";
   const locale = await getLocale();
   const links = [
+    { href: "/guide", label: tn("guide") },
     { href: "/settings/notifications", label: t("notifications") },
     { href: "/settings/privacy", label: t("privacy") },
     { href: "/legal", label: tl("index") },

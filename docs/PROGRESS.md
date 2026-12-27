@@ -168,6 +168,15 @@ Email codes reach only the owner until a domain is verified in Resend, so the ow
 - On for the practice app and the test site. The owner signed in with a real Google account on the test site (27 Dec 2026).
 - Google's screen names the Supabase address, not Laao, until there is a domain and Google has checked the brand.
 
+### Fewer examples, and a guide (27 Dec 2026, branch `guide`)
+
+The owner found the example posts confusing and asked for one or two, plus a how-to page.
+- `pnpm seed:sample` adds one trip and one request. It spares Priya, and any example person a real person has a deal with.
+- 23 trips and 16 requests on the practice database were leftovers from `tests/rls`, whose clean-up now removes posts too.
+- `/guide` ("How Laao works"): five steps each for shopping, carrying and pickups, one worked example, six common questions.
+  Readable without an account. Linked from the landing page, the top bar, the sidebar, settings, and home until your first deal.
+- The pickup steps show only when `PICKUPS_ENABLED=true`. The Hindi needs a native check, like the rest.
+
 ## Phase 2 — Trust and money
 
 - [ ] Razorpay Route behind PaymentProvider: order, held transfer, release, reverse, refund
