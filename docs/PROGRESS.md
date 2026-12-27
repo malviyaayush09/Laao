@@ -153,6 +153,7 @@ The owner approved this after pick up and bring, which works only inside a circl
 - **Circles people start don't raise the trust score.** Only ones an admin sets up do; otherwise anyone could gain 10 points in two taps.
   The practice circle no longer counts either. Scores already stored update the next time they are recalculated.
 - Fixed on the way: someone who opened an invite link without an account landed on the home page after signing up, and the invite was lost.
+- Fixed on the way: "DELETE" typed, or stars picked, before the page was ready was lost. An early 2-star rating would have been sent as 5.
 - An offer on a circle-only post now checks that both people still share an open circle.
 - Laao does not check who is in a circle people start, and the join page says so. Names can't include "Laao".
 - Checked: `tests/e2e/circles.spec.ts`, 4 new access tests in `tests/rls`, no overflow on 22 screens at 360–1920 px.

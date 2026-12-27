@@ -5,6 +5,7 @@ import { ReceiptIcon, StarIcon } from "@/components/laao/icons";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
 import { Checkbox, Field, Input, Textarea } from "@/components/ui/field";
+import { useKeepTyped } from "@/lib/use-keep-typed";
 import { useRouter } from "@/i18n/navigation";
 import { formatInr } from "@/lib/money";
 import {
@@ -50,6 +51,7 @@ export function DealActions(p: Props) {
   const [fileError, setFileError] = useState<string | null>(null);
   const [showCounter, setShowCounter] = useState(false);
   const [code, setCode] = useState<string | null>(null);
+  const rating = useKeepTyped<HTMLFormElement>(); // or 2 stars picked early would be sent as 5
   const [stars, setStars] = useState(5);
   const [tags, setTags] = useState<string[]>([]);
   const [comment, setComment] = useState("");
@@ -172,7 +174,7 @@ export function DealActions(p: Props) {
 
       {p.status === "DELIVERED" && !p.rated ? (
         <div>
-          <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); run(() => rateDeal({ dealId: p.dealId, stars, tags, comment: comment || undefined })); }}>
+          <form ref={rating} className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); run(() => rateDeal({ dealId: p.dealId, stars, tags, comment: comment || undefined })); }}>
             <fieldset>
               <legend className="text-sm font-extrabold">{t("stars")}</legend>
               <div className="flex gap-1">
