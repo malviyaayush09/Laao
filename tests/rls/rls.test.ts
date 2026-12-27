@@ -246,6 +246,44 @@ describe("hardening", () => {
   });
 });
 
+describe("circles people start themselves", () => {
+  let id = "";
+  beforeAll(async () => {
+    id = (await svc.from("circles").insert({ name: "RLS family", slug: `rls-family-${Date.now()}`, created_by: A.id }).select("id").single()).data?.id ?? "";
+    await svc.from("circle_members").insert([{ circle_id: id, user_id: A.id, role: "owner" }, { circle_id: id, user_id: B.id, role: "member" }]);
+  });
+  afterAll(async () => { await svc.from("circles").delete().eq("id", id); });
+  const role = async (u: TestUser) => (await svc.from("circle_members").select("role").eq("circle_id", id).eq("user_id", u.id).maybeSingle()).data?.role;
+
+  it("only people in it can see it, its members or its link", async () => {
+    expect((await B.db.from("circles").select("invite_code").eq("id", id)).data).toHaveLength(1);
+    expect((await C.db.from("circles").select("invite_code").eq("id", id)).data).toEqual([]);
+    expect((await C.db.from("circle_members").select("user_id").eq("circle_id", id)).data).toEqual([]);
+  });
+  it("nobody can add themselves, take it over, or remove someone without the server", async () => {
+    expect((await C.db.from("circle_members").insert({ circle_id: id, user_id: C.id })).error).not.toBeNull();
+    expect((await B.db.from("circle_members").update({ role: "owner" }).eq("circle_id", id).eq("user_id", B.id)).error).not.toBeNull();
+    for (const [actor, target] of [[A, B], [B, A], [C, A]] as const) await actor.db.from("circle_members").delete().eq("circle_id", id).eq("user_id", target.id);
+    expect([await role(A), await role(B)]).toEqual(["owner", "member"]);
+  });
+  it("even the person running it can't edit it directly, or start one Laao appears to have set up", async () => {
+    await A.db.from("circles").update({ name: "Laao Support" }).eq("id", id);
+    expect((await svc.from("circles").select("name").eq("id", id).single()).data?.name).toBe("RLS family");
+    expect((await A.db.from("circles").insert({ name: "Mine", slug: `rls-mine-${Date.now()}` })).error).not.toBeNull();
+  });
+  it("closing or leaving it hides circle-only posts at once", async () => {
+    const t = await makeTrip(A.id, "circles");
+    const seen = async () => (await B.db.from("trips").select("id").eq("id", t.id)).data?.length;
+    expect(await seen()).toBe(1);
+    await svc.from("circles").update({ is_active: false }).eq("id", id);
+    expect(await seen()).toBe(0);
+    await svc.from("circles").update({ is_active: true }).eq("id", id);
+    expect(await seen()).toBe(1);
+    await svc.from("circle_members").delete().eq("circle_id", id).eq("user_id", B.id);
+    expect(await seen()).toBe(0);
+  });
+});
+
 describe("visibility", () => {
   it("circle-only posts are invisible to non-members and visible to members", async () => {
     const t = await makeTrip(A.id, "circles");

@@ -55,9 +55,9 @@ export async function readOtp(email: string, since: Date): Promise<string> {
   throw new Error(`No sign-in code in dev_outbox for ${email} (is EMAIL_PROVIDER=mock?)`);
 }
 
-/** Email-code sign-in. Ends on /onboarding for a new user. */
-export async function signIn(page: Page, email: string): Promise<void> {
-  await page.goto("/sign-in");
+/** Email-code sign-in. Ends on /onboarding for a new user. `fromHere` uses the sign-in page already open. */
+export async function signIn(page: Page, email: string, opts: { fromHere?: boolean } = {}): Promise<void> {
+  if (!opts.fromHere) await page.goto("/sign-in");
   // Phone sign-in is off in dev; if it is on, switch to the email tab.
   const emailTab = page.getByRole("tab", { name: "Email", exact: true });
   if (await emailTab.isVisible()) await emailTab.click();
@@ -71,8 +71,8 @@ export async function signIn(page: Page, email: string): Promise<void> {
   await page.waitForURL(/\/onboarding/, { timeout: 30_000 });
 }
 
-/** Three-step onboarding: name → home city (Bengaluru) → language + required consent. Ends on home. */
-export async function onboard(page: Page, name: string, homeCityId = "bengaluru"): Promise<void> {
+/** Three-step onboarding: name → home city (Bengaluru) → language + required consent. Ends on home, or on `landsOn`. */
+export async function onboard(page: Page, name: string, { homeCityId = "bengaluru", landsOn = "/" } = {}): Promise<void> {
   await expect(page.getByText("Step 1 of 3")).toBeVisible();
   await page.getByLabel("Your name", { exact: true }).fill(name);
   await page.getByRole("button", { name: "Next", exact: true }).click();
@@ -85,7 +85,7 @@ export async function onboard(page: Page, name: string, homeCityId = "bengaluru"
   await page.getByLabel("App language", { exact: true }).selectOption("en");
   await page.getByRole("checkbox", { name: /I agree to the Terms and Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Start using Laao", exact: true }).click();
-  await page.waitForURL((u) => u.pathname === "/" || u.pathname === "/en", { timeout: 30_000 });
+  await page.waitForURL((u) => u.pathname === landsOn || (landsOn === "/" && u.pathname === "/en"), { timeout: 30_000 });
 }
 
 // ---------- tiny PNG ----------

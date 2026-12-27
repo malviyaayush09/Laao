@@ -34,7 +34,7 @@ test("a button tapped before the page is interactive still works", async ({ page
     await page.goto(`/join/${circle?.invite_code as string}`, { waitUntil: "commit" });
     await page.getByRole("button", { name: "Join circle" }).click({ noWaitAfter: true });
     release();
-    await page.waitForURL(/\/circles$/, { timeout: 30_000 });
+    await page.waitForURL(/\/circles\/[0-9a-f-]{36}$/, { timeout: 30_000 });
     await expect(page.getByText(`Tap ${run}`)).toBeVisible();
     expect(posts).toBe(1);
   } finally {

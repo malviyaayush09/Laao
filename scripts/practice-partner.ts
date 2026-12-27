@@ -62,7 +62,7 @@ async function setUp(): Promise<string> {
   await db.from("profiles").update({ display_name: "Priya (practice)", home_city_id: "bengaluru", onboarded_at: new Date().toISOString(), is_sample: true, trust_score: 62 }).eq("id", id);
   const circle = await db.from("circles").upsert({ slug: CIRCLE, name: "Practice circle", description: "For trying out pick up and bring with Priya." }, { onConflict: "slug" }).select("id, invite_code").single();
   if (circle.error) throw circle.error;
-  await db.from("circle_members").upsert({ circle_id: circle.data.id, user_id: id }, { onConflict: "circle_id,user_id", ignoreDuplicates: true });
+  await db.from("circle_members").upsert({ circle_id: circle.data.id, user_id: id, role: "owner" }, { onConflict: "circle_id,user_id" });
   say(`Join Priya's circle to try pickups: ${site}/join/${circle.data.invite_code}`);
   await topUp(id);
   return id;

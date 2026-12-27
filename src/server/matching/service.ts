@@ -77,7 +77,7 @@ async function relations(db: Db, userIds: string[]) {
   const uniq = [...new Set(userIds.filter(Boolean))];
   const [{ data: blocks }, { data: members }] = await Promise.all([
     db.from("blocks").select("blocker_id, blocked_id").or(`blocker_id.in.(${uniq.join(",")}),blocked_id.in.(${uniq.join(",")})`),
-    db.from("circle_members").select("circle_id, user_id").in("user_id", uniq),
+    db.from("circle_members").select("circle_id, user_id, circles!inner(is_active)").in("user_id", uniq).eq("circles.is_active", true),
   ]);
   const blocked = new Set((blocks ?? []).map((b) => `${b.blocker_id}|${b.blocked_id}`));
   const circlesOf = new Map<string, Set<string>>();

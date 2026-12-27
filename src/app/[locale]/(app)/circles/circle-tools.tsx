@@ -1,42 +1,104 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/button";
-import { Field, Input, Textarea } from "@/components/ui/field";
+import { useRef, useState, useTransition, type ReactNode } from "react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Alert } from "@/components/ui/card";
+import { Input } from "@/components/ui/field";
 import { useRouter } from "@/i18n/navigation";
-import { createCircle, leaveCircle } from "@/server/actions/social";
+import { settle } from "@/lib/settle";
+import { changeInviteLink, closeCircle, leaveCircle, removeMember } from "@/server/actions/circles";
+import type { ActionResult } from "@/server/actions/result";
 
-export function CircleTools({ circleId, inviteUrl }: { circleId: string; inviteUrl: string }) {
-  const t = useTranslations("circles");
-  const [copied, setCopied] = useState(false);
+/** One question with the action that answers it. Nothing here can be undone with a tap, so everything asks first. */
+function Confirm({ question, action, label, onDone, onCancel }: { question: string; action: () => Promise<ActionResult>; label: string; onDone: () => void; onCancel: () => void }) {
+  const tc = useTranslations("common");
   const [pending, start] = useTransition();
-  const router = useRouter();
+  const [failed, setFailed] = useState(false);
   return (
-    <div className="flex flex-col gap-2">
-      <label className="text-sm font-extrabold" htmlFor={`inv-${circleId}`}>{t("inviteLink")}</label>
-      <div className="flex gap-2">
-        <Input id={`inv-${circleId}`} readOnly value={inviteUrl} className="text-sm" />
-        <Button variant="secondary" onClick={() => { void navigator.clipboard.writeText(inviteUrl); setCopied(true); }}>{copied ? t("copied") : t("copy")}</Button>
+    <div className="flex flex-col gap-3 rounded-xl bg-surface p-4 ring-1 ring-line">
+      <p className="text-sm">{question}</p>
+      {failed ? <Alert>{tc("error")}</Alert> : null}
+      <div className="flex flex-wrap gap-3">
+        <Button variant="ink" disabled={pending} onClick={() => {
+          setFailed(false);
+          start(async () => {
+            if ((await settle(action())).ok) onDone();
+            else setFailed(true);
+          });
+        }}>{label}</Button>
+        <Button variant="secondary" disabled={pending} onClick={onCancel}>{tc("cancel")}</Button>
       </div>
-      <Button variant="ghost" className="self-start" disabled={pending} onClick={() => start(async () => { await leaveCircle({ circleId }); router.refresh(); })}>{t("leave")}</Button>
     </div>
   );
 }
 
-export function CreateCircleForm() {
+export function InviteLink({ circleId, name, url, canChange }: { circleId: string; name: string; url: string; canChange: boolean }) {
   const t = useTranslations("circles");
-  const [pending, start] = useTransition();
   const router = useRouter();
+  const link = useRef<HTMLInputElement>(null);
+  const [copied, setCopied] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      link.current?.select(); // in-app browsers can refuse; leave it selected so they can copy by hand
+    }
+  };
   return (
-    <form className="flex flex-col gap-3 border-t border-line pt-6" onSubmit={(e) => {
-      e.preventDefault();
-      const f = new FormData(e.currentTarget);
-      start(async () => { await createCircle({ name: String(f.get("name")), description: String(f.get("description") ?? "") }); router.refresh(); });
-    }}>
-      <h2 className="text-lg">{t("createTitle")}</h2>
-      <Field label={t("name")} htmlFor="cname"><Input id="cname" name="name" required minLength={2} maxLength={60} /></Field>
-      <Field label={t("description")} htmlFor="cdesc"><Textarea id="cdesc" name="description" maxLength={280} /></Field>
-      <Button type="submit" disabled={pending}>{t("create")}</Button>
-    </form>
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg">{t("inviteTitle")}</h2>
+      <p className="text-sm text-muted">{t("inviteHint")}</p>
+      <a href={`https://wa.me/?text=${encodeURIComponent(t("shareText", { name, url }))}`} target="_blank" rel="noreferrer" className={buttonVariants({ size: "full" })}>{t("whatsapp")}</a>
+      <div className="flex gap-2">
+        <Input ref={link} readOnly value={url} aria-label={t("inviteLink")} className="min-w-0 text-base" onFocus={(e) => e.currentTarget.select()} />
+        <Button variant="secondary" className="shrink-0" onClick={() => void copy()}>{copied ? t("copied") : t("copy")}</Button>
+      </div>
+      {!canChange ? null : asking ? (
+        <Confirm question={t("changeLinkAsk")} label={t("changeLink")} action={() => changeInviteLink({ circleId })}
+          onDone={() => { setAsking(false); setCopied(false); router.refresh(); }} onCancel={() => setAsking(false)} />
+      ) : <Button variant="ghost" className="self-start" onClick={() => setAsking(true)}>{t("changeLink")}</Button>}
+    </section>
+  );
+}
+
+export function RemoveMember({ circleId, userId, name, allowed, children }: { circleId: string; userId: string; name: string; allowed: boolean; children: ReactNode }) {
+  const t = useTranslations("circles");
+  const router = useRouter();
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <div className="flex items-center justify-between gap-4">
+        {children}
+        {allowed && !asking ? <Button variant="danger" aria-label={t("removeName", { name })} onClick={() => setAsking(true)}>{t("remove")}</Button> : null}
+      </div>
+      {asking ? (
+        <div className="pb-3">
+          <Confirm question={t("removeAsk", { name })} label={t("removeName", { name })} action={() => removeMember({ circleId, userId })}
+            onDone={() => { setAsking(false); router.refresh(); }} onCancel={() => setAsking(false)} />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+export function LeaveOrClose({ circleId, canLeave, canClose, nextName }: { circleId: string; canLeave: boolean; canClose: boolean; nextName: string | null }) {
+  const t = useTranslations("circles");
+  const router = useRouter();
+  const [asking, setAsking] = useState<"leave" | "close" | null>(null);
+  const done = () => { router.replace("/circles"); router.refresh(); };
+  if (asking) {
+    return (
+      <Confirm onDone={done} onCancel={() => setAsking(null)} label={asking === "leave" ? t("leave") : t("close")}
+        question={asking === "close" ? t("closeAsk") : nextName ? t("leaveAskOwner", { name: nextName }) : t("leaveAsk")}
+        action={() => (asking === "leave" ? leaveCircle({ circleId }) : closeCircle({ circleId }))} />
+    );
+  }
+  return (
+    <div className="flex flex-wrap gap-x-6">
+      {canLeave ? <Button variant="danger" onClick={() => setAsking("leave")}>{t("leave")}</Button> : null}
+      {canClose ? <Button variant="danger" onClick={() => setAsking("close")}>{t("close")}</Button> : null}
+    </div>
   );
 }

@@ -142,8 +142,21 @@ The owner approved `docs/proposals/pickup-and-bring.md`, including its database 
 - The test site now keeps Cloudflare request logs, which include visitors' IP addresses. The live site doesn't.
 - Publishing reloads pages that are open at that moment (vinext does this when versions differ). Publish at quiet times.
 - Known risk: Cloudflare's filter can wrongly block a photo upload. Seen once; see `docs/BACKLOG.md`.
-- Not done: creating a circle still needs an admin account, so ordinary users depend on invite links. Hindi text needs a native check.
+- Not done: Hindi text needs a native check.
 - The test site has no scheduled jobs, so the 7-day erasure doesn't run there. Use made-up addresses on it.
+
+### Circles anyone can start (27 Dec 2026, branch `circles`)
+
+The owner approved this after pick up and bring, which works only inside a circle. No database change was needed.
+- Anyone can start a circle (up to 5 at a time, 200 people each), send the link on WhatsApp, remove someone, make a new link, or close it.
+  Removing someone also changes the link. If the person running it leaves or deletes their account, the longest-standing member takes over.
+- **Circles people start don't raise the trust score.** Only ones an admin sets up do; otherwise anyone could gain 10 points in two taps.
+  The practice circle no longer counts either. Scores already stored update the next time they are recalculated.
+- Fixed on the way: someone who opened an invite link without an account landed on the home page after signing up, and the invite was lost.
+- An offer on a circle-only post now checks that both people still share an open circle.
+- Laao does not check who is in a circle people start, and the join page says so. Names can't include "Laao".
+- Checked: `tests/e2e/circles.spec.ts`, 4 new access tests in `tests/rls`, no overflow on 22 screens at 360–1920 px.
+- Not done: see `docs/BACKLOG.md` (joining alerts, reporting a circle, renaming). Hindi text needs a native check.
 
 ## Phase 2 — Trust and money
 

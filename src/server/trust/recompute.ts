@@ -1,4 +1,5 @@
 import "server-only";
+import { inLaaoCircle } from "@/server/circles/service";
 import { serviceClient } from "@/server/db/clients";
 import { computeTrust } from "./score";
 
@@ -6,10 +7,10 @@ import { computeTrust } from "./score";
 export async function recomputeTrust(userId: string): Promise<number> {
   const db = serviceClient();
   const since180 = new Date(Date.now() - 180 * 86_400_000).toISOString();
-  const [profile, verifs, circles, completed, ratings, cancels, purchases] = await Promise.all([
+  const [profile, verifs, circleMember, completed, ratings, cancels, purchases] = await Promise.all([
     db.from("profiles").select("created_at").eq("id", userId).single(),
     db.from("verifications").select("kind").eq("user_id", userId).eq("status", "verified"),
-    db.from("circle_members").select("circle_id", { count: "exact", head: true }).eq("user_id", userId),
+    inLaaoCircle(db, userId),
     db.from("deals").select("id", { count: "exact", head: true }).eq("status", "COMPLETED").or(`traveller_id.eq.${userId},requester_id.eq.${userId}`),
     db.from("ratings").select("stars").eq("ratee_id", userId).not("revealed_at", "is", null),
     db.from("deals").select("id", { count: "exact", head: true }).eq("cancelled_by", userId).not("accepted_at", "is", null).gte("closed_at", since180),
@@ -26,7 +27,7 @@ export async function recomputeTrust(userId: string): Promise<number> {
     phoneVerified: kinds.has("phone"),
     emailVerified: kinds.has("email"),
     idVerified: kinds.has("id"),
-    circleMember: (circles.count ?? 0) > 0,
+    circleMember,
     flightVerified: kinds.has("flight"),
     dealsCompleted: completed.count ?? 0,
     avgRating: avg,

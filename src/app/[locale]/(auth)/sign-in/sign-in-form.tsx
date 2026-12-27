@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { Link, useRouter } from "@/i18n/navigation";
+import { keepInvite, returnTo } from "@/lib/return-to";
 import { useKeepTyped } from "@/lib/use-keep-typed";
 import { settle } from "@/lib/settle";
 import { sendEmailCode, sendPhoneCode, verifyEmailCode, verifyPhoneCode } from "@/server/actions/auth";
 
 type Mode = "email" | "phone";
 
-export function SignInForm({ phoneEnabled }: { phoneEnabled: boolean }) {
+export function SignInForm({ phoneEnabled, next }: { phoneEnabled: boolean; next?: string }) {
   const t = useTranslations("auth");
   const router = useRouter();
   const typed = useKeepTyped<HTMLDivElement>();
@@ -45,7 +46,7 @@ export function SignInForm({ phoneEnabled }: { phoneEnabled: boolean }) {
         setError(errorText(res.error));
         return;
       }
-      router.replace(res.data.onboarded ? "/" : "/onboarding");
+      router.replace(res.data.onboarded ? returnTo(next) : keepInvite("/onboarding", next));
       router.refresh();
     });
   }

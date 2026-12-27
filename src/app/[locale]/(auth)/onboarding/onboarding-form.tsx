@@ -9,7 +9,7 @@ import { useKeepTyped } from "@/lib/use-keep-typed";
 import { settle } from "@/lib/settle";
 import { completeOnboarding } from "@/server/actions/onboarding";
 
-export function OnboardingForm({ initialName, locale, cities }: { initialName: string; locale: "en" | "hi"; cities: { id: string; name: string }[] }) {
+export function OnboardingForm({ next, initialName, locale, cities }: { next: string; initialName: string; locale: "en" | "hi"; cities: { id: string; name: string }[] }) {
   const t = useTranslations("onboarding");
   const tc = useTranslations("common");
   const router = useRouter();
@@ -36,7 +36,7 @@ export function OnboardingForm({ initialName, locale, cities }: { initialName: s
         setError(tc("error"));
         return;
       }
-      router.replace("/", { locale: lang });
+      router.replace(next, { locale: lang });
       router.refresh();
     });
   }

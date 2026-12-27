@@ -222,7 +222,7 @@ corridor-page aggregates via a security-definer function [P3].
 | user_roles | admin | admin | admin | admin |
 | verifications | own; others see via `profile_badges` view (kind + status only) | — (server) | — | — |
 | circles | active circles (name, kind) to signed-in; invite_code only to members | — (admin/server) | owner/admin | admin |
-| circle_members | members of the same circle; own rows | — (server, after invite/email check) | — | own (leave) |
+| circle_members | members of the same circle; own rows | — (server, after invite/email check) | — (server: who runs it) | own; the person running it removes others through the server |
 | blocks | own (blocker) | own | — | own |
 | reports | own; admin | own (reporter = uid) | admin | — |
 | config tables | signed-in | admin | admin | admin |
@@ -339,7 +339,7 @@ ACCEPTED…DELIVERED deals on that trip. Laptop extra handled as a separate slot
 Warn before accept if it would exceed. Every surface shows "Estimate. Not legal advice." with source link.
 
 ### 5.4 Trust score v1 (0–100, clamped)
-Starts at 10. Phone verified +10 · email +5 · ID +15 [P2] · circle member +10 · flight verified on a trip +5 [P2] ·
+Starts at 10. Phone verified +10 · email +5 · ID +15 [P2] · in a circle Laao set up +10 (circles people start don't count) · flight verified on a trip +5 [P2] ·
 completed deals +3 each (max +21) · avg rating ≥4.5 with ≥3 ratings +10 (≥4.0: +5; <3.0: −10) · on-time purchase rate
 ≥90% +5 · account age ≥90 days +5 · dispute lost −15 each · cancelled after accept −5 each (last 180 days).
 Stored with breakdown rows `{key, points}`; the profile shows them and "what raises it". Recomputed on relevant events.
@@ -428,7 +428,7 @@ for test numbers, so sign-in works with no SMS account.
 | `/deals`, `/deals/[id]` | Deal list; timeline, offers/counters, receipt, handover code, rating | parties |
 | `/deals/[id]/chat` | Realtime chat, quick replies, report/block | parties, unlocked |
 | `/profile`, `/u/[id]` | Own / public profile, badges, trust breakdown | signed-in |
-| `/circles`, `/circles/[id]`, `/join/[code]` | Circles list, detail, invite landing | signed-in |
+| `/circles`, `/circles/[id]`, `/join/[code]` | Circles list and start one, detail (invite, members, leave, close), invite landing. Sign-in returns to an invite | signed-in |
 | `/notifications` | Inbox | own |
 | `/settings`, `/settings/notifications`, `/settings/privacy` | Language, theme; channel prefs; consents, export, delete account | own |
 | `/legal/[slug]` | terms, privacy, prohibited-items, customs, safety, payments, community (DRAFT banners) | public |

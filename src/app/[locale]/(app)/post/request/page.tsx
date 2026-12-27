@@ -3,6 +3,7 @@ import { EmptyState } from "@/components/laao/cards";
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { requireViewer } from "@/server/auth";
+import { openCircleIds } from "@/server/circles/service";
 import { userClient } from "@/server/db/clients";
 import { serverEnv } from "@/server/env";
 import { PICKUP_CATEGORIES } from "@/server/pickup/rules";
@@ -18,7 +19,7 @@ export default async function PostRequestPage({ params, searchParams }: { params
   const [ref, t, tp, tc] = await Promise.all([getReference(), getTranslations("request"), getTranslations("pickup"), getTranslations("categories")]);
   const cities = ref.metros.map((c) => ({ id: c.id, name: c.name }));
   const categories = ref.categories.map((c) => ({ slug: c.slug, name: tc(c.slug as never), weight: Number(c.default_weight_kg) }));
-  const inCircle = pickup ? ((await (await userClient()).from("circle_members").select("circle_id", { count: "exact", head: true }).eq("user_id", viewer.id)).count ?? 0) > 0 : true;
+  const inCircle = pickup ? (await openCircleIds(await userClient(), viewer.id)).length > 0 : true;
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-xl">{t("formTitle")}</h1>

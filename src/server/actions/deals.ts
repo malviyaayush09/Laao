@@ -37,8 +37,8 @@ export async function makeOffer(input: { tripId: string; requestId: string; rewa
     const v = z.object({ tripId: uuid, requestId: uuid, rewardRupees: reward, message: z.string().trim().max(500).optional() }).parse(input);
     const db = serviceClient();
     const [{ data: trip }, { data: req }] = await Promise.all([
-      db.from("trips").select("traveller_id, status").eq("id", v.tripId).single(),
-      db.from("requests").select("requester_id, status, title").eq("id", v.requestId).single(),
+      db.from("trips").select("traveller_id, status, visibility").eq("id", v.tripId).single(),
+      db.from("requests").select("requester_id, status, title, visibility").eq("id", v.requestId).single(),
     ]);
     if (!trip || !req) return fail("not_found");
     const side = trip.traveller_id === viewer.id ? "traveller" : req.requester_id === viewer.id ? "requester" : null;
@@ -49,6 +49,11 @@ export async function makeOffer(input: { tripId: string; requestId: string; rewa
     if (other) {
       const { data: blocked } = await db.from("blocks").select("blocker_id").or(`and(blocker_id.eq.${viewer.id},blocked_id.eq.${other}),and(blocker_id.eq.${other},blocked_id.eq.${viewer.id})`).limit(1);
       if (blocked?.length) return fail("blocked");
+      // Matches are refreshed later, so check now: they may have left the circle, or it may have closed.
+      if (trip.visibility === "circles" || req.visibility === "circles") {
+        const { data: together } = await db.rpc("shares_circle", { a: viewer.id, b: other });
+        if (!together) return fail("not_matched");
+      }
     }
     // Offer text is pre-acceptance: mask phone numbers.
     const scanned = v.message ? scanMessage(v.message, { contactsUnlocked: false }) : null;

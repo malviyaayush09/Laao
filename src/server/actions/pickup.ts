@@ -7,6 +7,7 @@ import { rupeesToPaise } from "@/lib/money";
 import { MAX_UPLOAD_BYTES } from "@/lib/upload";
 import { ActionError, actionViewer } from "@/server/auth";
 import { checkRestricted } from "@/server/customs/restricted";
+import { openCircleIds } from "@/server/circles/service";
 import { serviceClient } from "@/server/db/clients";
 import { checkHandoverCode, handoverCode } from "@/server/deals/handover";
 import { applyDealEvent, dealTitle, loadDeal, sideOf } from "@/server/deals/service";
@@ -53,11 +54,11 @@ export async function createPickupRequest(input: z.input<typeof requestSchema>):
     const [{ data: from }, { data: to }, circles, rules] = await Promise.all([
       db.from("cities").select("id, country_code").eq("id", v.pickupCityId).neq("country_code", "IN").maybeSingle(),
       db.from("cities").select("id").eq("id", v.deliverCityId).eq("country_code", "IN").maybeSingle(),
-      db.from("circle_members").select("circle_id", { count: "exact", head: true }).eq("user_id", viewer.id),
+      openCircleIds(db, viewer.id),
       loadRestrictedRules(),
     ]);
     if (!from || !to) return fail("invalid_input");
-    if (!circles.count) return fail("no_circle");
+    if (!circles.length) return fail("no_circle");
     const restricted = checkRestricted({ text: [v.title, ...items.map((i) => i.name), v.notes].join(" "), categorySlug: v.categorySlug }, rules);
     // Carrying a stranger's item leaves no room for "restricted, but let's see": both levels are refused.
     if (restricted.level !== "none") return fail("prohibited", { title: [...new Set(restricted.matches.map((m) => m.reasonKey))].join(",") });

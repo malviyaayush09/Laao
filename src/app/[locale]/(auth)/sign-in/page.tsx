@@ -1,25 +1,36 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
+import { inviteCode, keepInvite, returnTo } from "@/lib/return-to";
 import { getViewer } from "@/server/auth";
+import { circleByInvite } from "@/server/circles/service";
 import { SignInForm } from "./sign-in-form";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("auth");
-  return { title: t("title") };
+type Search = Promise<{ next?: string }>;
+
+/** Someone who opened an invite link sees which circle it's for, here and in the link preview. */
+async function heading(searchParams: Search): Promise<{ title: string; subtitle: string }> {
+  const code = inviteCode((await searchParams).next);
+  const [t, tc] = await Promise.all([getTranslations("auth"), getTranslations("circles")]);
+  const circle = code ? await circleByInvite(code) : null;
+  return circle ? { title: tc("signInTitle", { name: circle.name }), subtitle: tc("signInHint") } : { title: t("title"), subtitle: t("subtitle") };
 }
 
-export default async function SignInPage({ params }: { params: Promise<{ locale: string }> }) {
+export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
+  return { title: (await heading(searchParams)).title };
+}
+
+export default async function SignInPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const viewer = await getViewer();
-  if (viewer) redirect({ href: viewer.profile.onboarded_at ? "/" : "/onboarding", locale });
-  const t = await getTranslations("auth");
+  const [viewer, { next }] = await Promise.all([getViewer(), searchParams]);
+  if (viewer) redirect({ href: viewer.profile.onboarded_at ? returnTo(next) : keepInvite("/onboarding", next), locale });
+  const { title, subtitle } = await heading(searchParams);
   return (
     <>
-      <h1 className="text-2xl">{t("title")}</h1>
-      <p className="mt-2 text-muted">{t("subtitle")}</p>
-      <SignInForm phoneEnabled={process.env.NEXT_PUBLIC_AUTH_PHONE_ENABLED === "true"} />
+      <h1 className="break-words text-2xl">{title}</h1>
+      <p className="mt-2 text-muted">{subtitle}</p>
+      <SignInForm phoneEnabled={process.env.NEXT_PUBLIC_AUTH_PHONE_ENABLED === "true"} next={next} />
     </>
   );
 }

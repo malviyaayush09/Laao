@@ -25,6 +25,7 @@ function check<T>(r: { data: T; error: { message: string } | null }): NonNullabl
 const browser = await chromium.launch();
 const ids: string[] = [];
 let circle = "";
+const tag = Date.now();
 const photoPaths: string[] = [];
 // Users left behind by an interrupted run of this script.
 const { data: old } = await db.from("profile_contacts").select("user_id").like("email", "ui-%@laao.test");
@@ -32,7 +33,6 @@ ids.push(...(old ?? []).map((o) => o.user_id));
 const t0 = Date.now();
 const lap = (m: string) => console.log(`${((Date.now() - t0) / 1000).toFixed(0)}s ${m}`);
 try {
-  const tag = Date.now();
   const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   const email = `ui-${tag}@laao.test`;
@@ -72,7 +72,9 @@ try {
   ], { defaultToNull: false });
   // Pick up and bring: ready to collect and collected (as the traveller), and address still to share (as the shopper).
   circle = check(await db.from("circles").insert({ name: `Review ${tag}`, slug: `review-${tag}` }).select("id").single()).id;
-  await db.from("circle_members").insert([me, priya].map((user_id) => ({ circle_id: circle, user_id })));
+  await db.from("circle_members").insert([me, priya].map((user_id) => ({ circle_id: circle, user_id, role: user_id === me ? "owner" : "member" })));
+  const invite = check(await db.from("circles").insert({ name: `Review ${tag} invite`, slug: `review-${tag}-2`, description: "Cousins in Bengaluru, Pune and San Jose." }).select("id, invite_code").single());
+  await db.from("circle_members").insert({ circle_id: invite.id, user_id: priya, role: "owner" });
   await db.from("trips").update({ from_city_id: "san-francisco", accepts_pickups: true }).eq("id", trip);
   const priyaTrip = check(await db.from("trips").insert({
     traveller_id: priya, from_country: "US", from_city: "San Francisco", from_city_id: "san-francisco", accepts_pickups: true, to_city_id: "bengaluru", arrival_date: day(10), departure_date: day(9),
@@ -108,7 +110,7 @@ try {
     ["home", "/"], ["explore", "/explore"], ["explore-requests", "/explore?tab=requests"], ["post-trip", "/post/trip"], ["post-request", "/post/request"],
     ["trip", `/trips/${trip}`], ["request", `/requests/${sample}`], ["deal-offer", `/deals/${offer}`], ["deal-flying", `/deals/${flying}`], ["chat", `/deals/${flying}/chat`],
     ["post-pickup", "/post/request?kind=pickup"], ["pickup-request", `/requests/${toShare.r}`], ["pickup-collect", `/deals/${toCollect.d}`], ["pickup-collected", `/deals/${collected.d}`], ["pickup-share", `/deals/${toShare.d}`],
-    ["deals", "/deals"], ["profile", "/profile"], ["settings", "/settings"],
+    ["circles", "/circles"], ["circle", `/circles/${circle}`], ["join", `/join/${invite.invite_code}`], ["deals", "/deals"], ["profile", "/profile"], ["settings", "/settings"],
   ];
   const state = await ctx.storageState();
   lap("data ready");
@@ -162,7 +164,7 @@ try {
   const mine = [...new Set(ids.filter(Boolean))];
   await Promise.all([db.from("trips").delete().in("traveller_id", mine), db.from("requests").delete().in("requester_id", mine)]);
   if (photoPaths.length) await db.storage.from("pickup-photos").remove(photoPaths);
-  if (circle) await db.from("circles").delete().eq("id", circle);
+  if (circle) await db.from("circles").delete().like("slug", `review-${tag}%`);
   await Promise.all(mine.map((id) => db.auth.admin.deleteUser(id)));
   lap(`removed ${mine.length} test users`);
 }

@@ -3,11 +3,10 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { actionViewer, getViewer } from "@/server/auth";
+import { leave } from "@/server/circles/service";
 import { serviceClient, userClient } from "@/server/db/clients";
-import { rematch } from "@/server/matching/service";
 import { PREF_GROUPS, CHANNELS } from "@/server/notifications/events";
 import { POLICY_VERSION } from "@/server/reference";
-import { recomputeTrust } from "@/server/trust/recompute";
 import { type ActionResult, fail, ok, toFailure } from "./result";
 
 const uuid = z.string().uuid();
@@ -39,62 +38,6 @@ export async function blockUser(input: { userId: string }): Promise<ActionResult
     if (error) throw error;
     revalidatePath("/[locale]", "layout");
     return ok(null);
-  } catch (e) {
-    return toFailure(e);
-  }
-}
-
-// ---------- circles ----------
-export async function joinCircle(input: { code: string }): Promise<ActionResult<{ circleId: string }>> {
-  try {
-    const viewer = await actionViewer();
-    const { code } = z.object({ code: z.string().regex(/^[a-f0-9]{16}$/) }).parse(input);
-    const db = serviceClient();
-    const { data: circle } = await db.from("circles").select("id, is_active").eq("invite_code", code).maybeSingle();
-    if (!circle || !circle.is_active) return fail("invalid_invite");
-    await db.from("circle_members").upsert({ circle_id: circle.id, user_id: viewer.id, joined_via: "invite" }, { onConflict: "circle_id,user_id", ignoreDuplicates: true });
-    await recomputeTrust(viewer.id);
-    // Circle-only posts are visible now, so what they've already posted may have new matches.
-    const [{ data: trips }, { data: requests }] = await Promise.all([
-      db.from("trips").select("id").eq("traveller_id", viewer.id).eq("status", "open").limit(10),
-      db.from("requests").select("id").eq("requester_id", viewer.id).eq("status", "open").limit(10),
-    ]);
-    await Promise.all([...(trips ?? []).map((x) => rematch({ tripId: x.id })), ...(requests ?? []).map((x) => rematch({ requestId: x.id }))]);
-    revalidatePath("/[locale]", "layout");
-    return ok({ circleId: circle.id });
-  } catch (e) {
-    return toFailure(e);
-  }
-}
-
-export async function leaveCircle(input: { circleId: string }): Promise<ActionResult> {
-  try {
-    const viewer = await actionViewer();
-    const { circleId } = z.object({ circleId: uuid }).parse(input);
-    const db = await userClient();
-    await db.from("circle_members").delete().eq("circle_id", circleId).eq("user_id", viewer.id);
-    await recomputeTrust(viewer.id);
-    revalidatePath("/[locale]", "layout");
-    return ok(null);
-  } catch (e) {
-    return toFailure(e);
-  }
-}
-
-/** Admin creates a circle (Phase 1: invite-link circles only). */
-export async function createCircle(input: { name: string; description?: string }): Promise<ActionResult<{ id: string }>> {
-  try {
-    const viewer = await actionViewer();
-    if (!viewer.isAdmin) return fail("forbidden");
-    const v = z.object({ name: z.string().trim().min(2).max(60), description: z.string().trim().max(280).optional() }).parse(input);
-    const db = serviceClient();
-    const slug = `${v.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${Math.random().toString(36).slice(2, 6)}`;
-    const { data, error } = await db.from("circles").insert({ name: v.name, slug, description: v.description ?? null, created_by: viewer.id }).select("id").single();
-    if (error) throw error;
-    await db.from("circle_members").insert({ circle_id: data.id, user_id: viewer.id, role: "owner", joined_via: "admin" });
-    await db.from("audit_admin").insert({ admin_id: viewer.id, action: "create_circle", target_kind: "circle", target_id: data.id, after: v as never });
-    revalidatePath("/[locale]", "layout");
-    return ok({ id: data.id });
   } catch (e) {
     return toFailure(e);
   }
@@ -238,6 +181,9 @@ export async function deleteAccount(input: { confirm: string }): Promise<ActionR
     }
     await db.from("trips").update({ status: "cancelled" }).eq("traveller_id", viewer.id).eq("status", "open");
     await db.from("requests").update({ status: "cancelled" }).eq("requester_id", viewer.id).eq("status", "open");
+    // Hand over the circles they run, or close the ones with nobody else in them.
+    const { data: circles } = await db.from("circle_members").select("circle_id").eq("user_id", viewer.id).eq("role", "owner");
+    for (const c of circles ?? []) await leave(db, c.circle_id, viewer.id);
     const { error } = await db.auth.admin.deleteUser(viewer.id); // cascades profile, contacts, prefs, subs, searches
     if (error) throw error;
     await (await userClient()).auth.signOut({ scope: "local" });

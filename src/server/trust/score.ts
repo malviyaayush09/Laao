@@ -1,6 +1,6 @@
 /**
  * Trust score v1 (0–100). Starts at 10, then:
- * phone +10 · email +5 · ID +15 · circle member +10 · flight verified +5 · completed deals +3 each (max +21) ·
+ * phone +10 · email +5 · ID +15 · in a circle Laao set up +10 · flight verified +5 · completed deals +3 each (max +21) ·
  * avg rating ≥4.5 with ≥3 ratings +10 (≥4.0 +5; <3.0 −10) · on-time purchase ≥90% (≥3 deals) +5 ·
  * account age ≥90 days +5 · dispute lost −15 each · cancelled after accept −5 each (last 180 days).
  */
@@ -9,7 +9,7 @@ export interface TrustInputs {
   phoneVerified: boolean;
   emailVerified: boolean;
   idVerified: boolean;
-  circleMember: boolean;
+  circleMember: boolean; // of a circle Laao set up; ones people start themselves don't count
   flightVerified: boolean;
   dealsCompleted: number;
   avgRating: number | null;

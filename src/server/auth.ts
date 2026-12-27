@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
+import { keepInvite } from "@/lib/return-to";
 import { userClient } from "@/server/db/clients";
 import type { Tables } from "@/server/db/types";
 
@@ -38,12 +39,12 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   };
 });
 
-/** For pages: signed in and onboarded, else redirect. */
-export async function requireViewer(opts: { allowNotOnboarded?: boolean } = {}): Promise<Viewer> {
+/** For pages: signed in and onboarded, else redirect. `invite` is an invite page to come back to afterwards. */
+export async function requireViewer(opts: { allowNotOnboarded?: boolean; invite?: string } = {}): Promise<Viewer> {
   const viewer = await getViewer();
   const locale = await getLocale();
-  if (!viewer) return redirect({ href: "/sign-in", locale });
-  if (!opts.allowNotOnboarded && !viewer.profile.onboarded_at) return redirect({ href: "/onboarding", locale });
+  if (!viewer) return redirect({ href: keepInvite("/sign-in", opts.invite), locale });
+  if (!opts.allowNotOnboarded && !viewer.profile.onboarded_at) return redirect({ href: keepInvite("/onboarding", opts.invite), locale });
   return viewer;
 }
 
