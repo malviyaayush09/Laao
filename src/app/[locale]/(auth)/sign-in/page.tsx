@@ -8,7 +8,7 @@ import { SignInForm } from "./sign-in-form";
 
 type Search = Promise<{ next?: string }>;
 
-/** Someone who opened an invite link sees which circle it's for, here and in the link preview. */
+/** Someone who opened an invite link sees which circle it's for. */
 async function heading(searchParams: Search): Promise<{ title: string; subtitle: string }> {
   const code = inviteCode((await searchParams).next);
   const [t, tc] = await Promise.all([getTranslations("auth"), getTranslations("circles")]);

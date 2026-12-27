@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { EmptyState } from "@/components/laao/cards";
 import { buttonVariants } from "@/components/ui/button";
@@ -6,6 +7,14 @@ import { requireViewer } from "@/server/auth";
 import { circleByInvite, openCircleIds } from "@/server/circles/service";
 import { userClient } from "@/server/db/clients";
 import { JoinButton } from "./join-button";
+
+/** What WhatsApp shows under a shared link. */
+export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
+  const [t, circle] = await Promise.all([getTranslations("circles"), params.then((p) => circleByInvite(p.code))]);
+  if (!circle) return {};
+  const title = t("signInTitle", { name: circle.name });
+  return { title, openGraph: { title } };
+}
 
 export default async function JoinPage({ params }: { params: Promise<{ locale: string; code: string }> }) {
   const { locale, code } = await params;
