@@ -1,6 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Case } from "@/components/laao/case";
 import { buttonVariants } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { formatInstant } from "@/lib/dates";
 import { requireViewer } from "@/server/auth";
 import { userClient } from "@/server/db/clients";
@@ -16,25 +16,29 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
   for (const c of [...(log ?? [])].reverse()) latest.set(c.purpose, c.granted);
   const purposes = ["email_updates", "whatsapp", "push", "marketing"] as const;
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-xl">{t("title")}</h1>
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg">{t("consents")}</h2>
-        <p className="text-[15px]">✓ {t("consent_account")}</p>
-        <ConsentToggles items={purposes.map((p) => ({ purpose: p, label: t(`consent_${p}`), granted: latest.get(p) ?? false }))} />
-      </section>
-      <details>
-        <summary className="min-h-11 cursor-pointer content-center font-extrabold">{t("consentLog")}</summary>
-        <ul className="text-sm">
-          {(log ?? []).map((c) => <li key={c.id}>{formatInstant(c.captured_at)} · {c.purpose} · {c.granted ? t("granted") : t("withdrawn")} · {c.policy_version}</li>)}
-        </ul>
-      </details>
-      <Card className="flex flex-col gap-2">
-        <h2 className="text-lg">{t("export")}</h2>
-        <p className="text-sm text-muted">{t("exportHint")}</p>
-        <a href="/api/export" className={buttonVariants({ variant: "secondary", className: "self-start" })} download>{t("export")}</a>
-      </Card>
-      <DeleteAccount />
+    <div className="duo">
+      <Case inner="flex flex-col gap-6">
+        <h1 className="title">{t("title")}</h1>
+        <section>
+          <h2 className="head mb-2">{t("consents")}</h2>
+          <p className="mb-1 text-quiet">{t("consent_account")}</p>
+          <ConsentToggles items={purposes.map((p) => ({ purpose: p, label: t(`consent_${p}`), granted: latest.get(p) ?? false }))} />
+        </section>
+        <details>
+          <summary className="word">{t("consentLog")}</summary>
+          <dl className="sum mt-2">
+            {(log ?? []).map((c) => <div key={c.id}><dt>{(purposes as readonly string[]).includes(c.purpose) ? t(`consent_${c.purpose}` as never) : t("consent_account")}<span className="block text-sm text-quiet">{formatInstant(c.captured_at)}, {c.policy_version}</span></dt><dd>{c.granted ? t("granted") : t("withdrawn")}</dd></div>)}
+          </dl>
+        </details>
+      </Case>
+      <aside className="flex flex-col gap-10">
+        <section className="flex flex-col items-start gap-2">
+          <h2 className="head">{t("export")}</h2>
+          <p className="text-quiet">{t("exportHint")}</p>
+          <a href="/api/export" className={buttonVariants({ className: "mt-2" })} download>{t("export")}</a>
+        </section>
+        <DeleteAccount />
+      </aside>
     </div>
   );
 }

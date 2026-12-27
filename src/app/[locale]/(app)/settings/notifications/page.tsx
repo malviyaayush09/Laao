@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Case } from "@/components/laao/case";
 import { requireViewer } from "@/server/auth";
 import { userClient } from "@/server/db/clients";
 import { CHANNELS, defaultEnabled, PREF_GROUPS } from "@/server/notifications/events";
@@ -18,10 +19,12 @@ export default async function NotificationPrefsPage({ params }: { params: Promis
     })),
   }));
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="text-xl">{t("prefsTitle")}</h1>
-      <PushToggle vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
-      <PrefsTable grid={grid} />
+    <div className="solo">
+      <Case className="strip" inner="flex flex-col items-start gap-6">
+        <h1 className="title">{t("prefsTitle")}</h1>
+        <PushToggle vapidKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
+        <PrefsTable grid={grid} />
+      </Case>
     </div>
   );
 }

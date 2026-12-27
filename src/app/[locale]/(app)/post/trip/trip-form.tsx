@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
-import { ChevronRightIcon } from "@/components/laao/icons";
+import { Case } from "@/components/laao/case";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
 import { Checkbox, Field, FormSection, Input, Select, Textarea } from "@/components/ui/field";
@@ -13,6 +13,7 @@ import { settle } from "@/lib/settle";
 import { createTrip, earningsPreview } from "@/server/actions/trips";
 
 interface Props {
+  title: string;
   countries: { code: string; name: string }[];
   origins: { id: string; name: string; country: string }[];
   pickups: boolean;
@@ -23,7 +24,7 @@ interface Props {
 
 const OTHER = "other";
 
-export function TripForm({ countries, origins, pickups, cities, categories, defaultCity }: Props) {
+export function TripForm({ title, countries, origins, pickups, cities, categories, defaultCity }: Props) {
   const t = useTranslations("trip");
   const tc = useTranslations("common");
   const router = useRouter();
@@ -74,20 +75,11 @@ export function TripForm({ countries, origins, pickups, cities, categories, defa
   const today = todayIst();
 
   return (
-    <form ref={typed} onSubmit={submit} className="flex flex-col gap-7" noValidate>
-      <section aria-live="polite" className="bleed inline-only bg-sea px-4 py-5 lg:px-6" data-testid="earnings-preview">
-        {preview ? (
-          <>
-            {preview.count > 0 ? <p className="text-2xl font-extrabold tabular-nums tracking-tight">{formatInr(preview.totalRewardPaise)}</p> : null}
-            <p className={preview.count > 0 ? "mt-1" : "text-lg font-extrabold leading-tight"}>{t("earningsPreview", { count: preview.count })}</p>
-          </>
-        ) : (
-          <p className="text-lg font-extrabold leading-tight">{t("earningsHint")}</p>
-        )}
-      </section>
-
+    <form ref={typed} onSubmit={submit} className="duo duo-form" noValidate>
+      <Case>
+      <h1 className="title mb-7">{title}</h1>
       <FormSection title={t("route")}>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 items-end gap-4">
           <Field label={t("fromCountry")} htmlFor="fromCountry" error={err("fromCountry")}>
             <Select id="fromCountry" required value={fromCountry} onChange={(e) => { setFromCountry(e.target.value); setFromCityId(""); }}>
               <option value="" disabled />
@@ -119,7 +111,7 @@ export function TripForm({ countries, origins, pickups, cities, categories, defa
       </FormSection>
 
       <FormSection title={t("carry")}>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 items-end gap-4">
           <Field label={t("spareWeight")} htmlFor="spareWeightKg" error={err("spareWeightKg")}>
             <Input id="spareWeightKg" name="spareWeightKg" type="number" inputMode="decimal" min={0.5} max={50} step={0.5} defaultValue={3} required />
           </Field>
@@ -128,19 +120,19 @@ export function TripForm({ countries, origins, pickups, cities, categories, defa
           </Field>
         </div>
         <div role="radiogroup" aria-labelledby="pc-l" className="flex flex-col">
-          <p id="pc-l" className="text-sm font-semibold">{t("passengerClass")}</p>
+          <p id="pc-l" className="font-semibold">{t("passengerClass")}</p>
           {(["resident_or_indian_origin", "foreign_tourist"] as const).map((c) => (
-            <label key={c} className="flex min-h-11 items-center gap-3 text-sm">
-              <input type="radio" name="passengerClass" value={c} defaultChecked={c === "resident_or_indian_origin"} className="size-5 accent-[var(--fg)]" />
+            <label key={c} className="flex min-h-11 cursor-pointer items-center gap-3.5">
+              <input type="radio" name="passengerClass" value={c} defaultChecked={c === "resident_or_indian_origin"} className="tick" />
               {t(`class_${c}`)}
             </label>
           ))}
-          <p className="text-xs text-muted">{tc("notLegalAdvice")}</p>
+          <p className="text-sm text-quiet">{tc("notLegalAdvice")}</p>
         </div>
         {pickups && fromCityId !== OTHER ? (
           <div>
             <Checkbox name="acceptsPickups" label={t("acceptsPickups")} />
-            <p className="pl-8 text-xs text-muted">{t("acceptsPickupsHint")}</p>
+            <p className="pl-10 text-sm text-quiet">{t("acceptsPickupsHint")}</p>
           </div>
         ) : null}
       </FormSection>
@@ -153,12 +145,12 @@ export function TripForm({ countries, origins, pickups, cities, categories, defa
         </div>
       </FormSection>
 
-      <details className="group border-t border-line pt-3">
-        <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-lg font-extrabold tracking-tight">{t("more")}<ChevronRightIcon className="transition-transform group-open:rotate-90" /></summary>
-        <div className="mt-3 flex flex-col gap-4">
+      <details className="ask-next">
+        <summary className="word">{t("more")}</summary>
+        <div className="mt-3 flex flex-col gap-5">
           <div role="group" aria-labelledby="cat-l">
-            <p id="cat-l" className="text-sm font-semibold">{t("categories")}</p>
-            <p className="text-xs text-muted">{t("categoriesHint")}</p>
+            <p id="cat-l" className="font-semibold">{t("categories")}</p>
+            <p className="text-sm text-quiet">{t("categoriesHint")}</p>
             <div className="mt-1 grid grid-cols-2">
               {categories.map((c) => <Checkbox key={c.slug} name="categories" value={c.slug} label={c.name} />)}
             </div>
@@ -180,9 +172,19 @@ export function TripForm({ countries, origins, pickups, cities, categories, defa
           </Field>
         </div>
       </details>
+      </Case>
 
+      <aside className="flex flex-col gap-5">
+        <section aria-live="polite" data-testid="earnings-preview" className="stick">
+          {preview && preview.count > 0 ? <p className="huge huge-side">{formatInr(preview.totalRewardPaise)}</p> : null}
+          <p className="name mt-2 max-w-[28ch]">{preview ? t("earningsPreview", { count: preview.count }) : t("earningsHint")}</p>
+        </section>
+      </aside>
+
+      <div className="side flex flex-col items-start gap-4">
       {formError ? <Alert>{formError}</Alert> : null}
-      <Button type="submit" size="full" disabled={pending || !fromCountry || !fromCityId || !toCityId || !arrivalDate}>{pending ? tc("saving") : t("submit")}</Button>
+      <Button type="submit" size="big" disabled={pending || !fromCountry || !fromCityId || !toCityId || !arrivalDate}>{pending ? tc("saving") : t("submit")}</Button>
+      </div>
     </form>
   );
 }

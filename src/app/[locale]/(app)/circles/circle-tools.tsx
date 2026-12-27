@@ -15,18 +15,18 @@ function Confirm({ question, action, label, onDone, onCancel }: { question: stri
   const [pending, start] = useTransition();
   const [failed, setFailed] = useState(false);
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-surface p-4 ring-1 ring-line">
-      <p className="text-sm">{question}</p>
+    <div className="paper sheet flex flex-col gap-3">
+      <p>{question}</p>
       {failed ? <Alert>{tc("error")}</Alert> : null}
-      <div className="flex flex-wrap gap-3">
-        <Button variant="ink" disabled={pending} onClick={() => {
+      <div className="acts">
+        <Button disabled={pending} onClick={() => {
           setFailed(false);
           start(async () => {
             if ((await settle(action())).ok) onDone();
             else setFailed(true);
           });
         }}>{label}</Button>
-        <Button variant="secondary" disabled={pending} onClick={onCancel}>{tc("cancel")}</Button>
+        <Button variant="word" disabled={pending} onClick={onCancel}>{tc("cancel")}</Button>
       </div>
     </div>
   );
@@ -48,17 +48,17 @@ export function InviteLink({ circleId, name, url, canChange }: { circleId: strin
   };
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg">{t("inviteTitle")}</h2>
-      <p className="text-sm text-muted">{t("inviteHint")}</p>
-      <a href={`https://wa.me/?text=${encodeURIComponent(t("shareText", { name, url }))}`} target="_blank" rel="noreferrer" className={buttonVariants({ size: "full" })}>{t("whatsapp")}</a>
-      <div className="flex gap-2">
-        <Input ref={link} readOnly value={url} aria-label={t("inviteLink")} className="min-w-0 text-base" onFocus={(e) => e.currentTarget.select()} />
-        <Button variant="secondary" className="shrink-0" onClick={() => void copy()}>{copied ? t("copied") : t("copy")}</Button>
+      <h2 className="head">{t("inviteTitle")}</h2>
+      <p className="max-w-(--measure) text-quiet">{t("inviteHint")}</p>
+      <a href={`https://wa.me/?text=${encodeURIComponent(t("shareText", { name, url }))}`} target="_blank" rel="noreferrer" className={buttonVariants({ size: "big", className: "self-start" })}>{t("whatsapp")}</a>
+      <div className="flex max-w-(--form) items-center gap-4">
+        <Input ref={link} readOnly value={url} aria-label={t("inviteLink")} className="min-w-0" onFocus={(e) => e.currentTarget.select()} />
+        <Button variant="word" className="shrink-0" onClick={() => void copy()}>{copied ? t("copied") : t("copy")}</Button>
       </div>
       {!canChange ? null : asking ? (
         <Confirm question={t("changeLinkAsk")} label={t("changeLink")} action={() => changeInviteLink({ circleId })}
           onDone={() => { setAsking(false); setCopied(false); router.refresh(); }} onCancel={() => setAsking(false)} />
-      ) : <Button variant="ghost" className="self-start" onClick={() => setAsking(true)}>{t("changeLink")}</Button>}
+      ) : <Button variant="word" className="self-start" onClick={() => setAsking(true)}>{t("changeLink")}</Button>}
     </section>
   );
 }
@@ -71,7 +71,7 @@ export function RemoveMember({ circleId, userId, name, allowed, children }: { ci
     <>
       <div className="flex items-center justify-between gap-4">
         {children}
-        {allowed && !asking ? <Button variant="danger" aria-label={t("removeName", { name })} onClick={() => setAsking(true)}>{t("remove")}</Button> : null}
+        {allowed && !asking ? <Button variant="alarm" aria-label={t("removeName", { name })} onClick={() => setAsking(true)}>{t("remove")}</Button> : null}
       </div>
       {asking ? (
         <div className="pb-3">
@@ -97,8 +97,8 @@ export function LeaveOrClose({ circleId, canLeave, canClose, nextName }: { circl
   }
   return (
     <div className="flex flex-wrap gap-x-6">
-      {canLeave ? <Button variant="danger" onClick={() => setAsking("leave")}>{t("leave")}</Button> : null}
-      {canClose ? <Button variant="danger" onClick={() => setAsking("close")}>{t("close")}</Button> : null}
+      {canLeave ? <Button variant="alarm" onClick={() => setAsking("leave")}>{t("leave")}</Button> : null}
+      {canClose ? <Button variant="alarm" onClick={() => setAsking("close")}>{t("close")}</Button> : null}
     </div>
   );
 }

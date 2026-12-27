@@ -13,7 +13,7 @@ export function SettingsForm({ locale, theme }: { locale: "en" | "hi"; theme: "s
   const pathname = usePathname();
   const [, start] = useTransition();
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex max-w-(--form) flex-col gap-5">
       <Field label={t("language")} htmlFor="lang">
         <Select id="lang" defaultValue={locale} onChange={(e) => {
           const next = e.target.value === "hi" ? "hi" : "en";
@@ -42,5 +42,5 @@ export function SettingsForm({ locale, theme }: { locale: "en" | "hi"; theme: "s
 export function SignOutButton({ label }: { label: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  return <Button variant="secondary" disabled={pending} onClick={() => start(async () => { await signOut(); router.replace("/"); router.refresh(); })}>{label}</Button>;
+  return <Button variant="word" disabled={pending} onClick={() => start(async () => { await signOut(); router.replace("/"); router.refresh(); })}>{label}</Button>;
 }

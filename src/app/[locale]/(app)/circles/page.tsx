@@ -1,6 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { EmptyState } from "@/components/laao/cards";
-import { ChevronRightIcon } from "@/components/laao/icons";
+import { Case } from "@/components/laao/case";
 import { Link } from "@/i18n/navigation";
 import { requireViewer } from "@/server/auth";
 import { userClient } from "@/server/db/clients";
@@ -16,30 +15,29 @@ export default async function CirclesPage({ params }: { params: Promise<{ locale
   const ids = mine.map((c) => c.id);
   const counts = new Map(await Promise.all(ids.map(async (id) => [id, (await db.from("circle_members").select("user_id", { count: "exact", head: true }).eq("circle_id", id)).count ?? 1] as const)));
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-xl">{t("title")}</h1>
-        <p className="text-muted">{t("intro")}</p>
-      </header>
-      <section>
-        <h2 className="text-lg">{t("yours")}</h2>
-        {ids.length === 0 ? <EmptyState>{t("none")}</EmptyState> : (
-          <ul>
-            {mine.map((c) => (
-              <li key={c.id} className="border-b border-line">
-                <Link href={`/circles/${c.id}`} className="flex min-h-16 items-center justify-between gap-4 py-3">
-                  <span className="min-w-0">
-                    <span className="block break-words font-semibold leading-snug">{c.name}</span>
-                    <span className="block text-sm text-muted">{t("members", { count: counts.get(c.id) ?? 1 })}{c.runs ? `, ${t("youRunIt")}` : ""}</span>
-                  </span>
-                  <ChevronRightIcon width={20} height={20} className="shrink-0 text-muted" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <CreateCircleForm />
+    <div className="duo">
+      <Case inner="flex flex-col gap-6">
+        <header>
+          <h1 className="title">{t("title")}</h1>
+          <p className="mt-3 max-w-(--measure) text-lg">{t("intro")}</p>
+        </header>
+        <section>
+          <h2 className="head mb-3">{t("yours")}</h2>
+          {ids.length === 0 ? <p className="name max-w-[40ch]">{t("none")}</p> : (
+            <ul className="lines">
+              {mine.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/circles/${c.id}`} className="block py-3 hover:underline">
+                    <span className="name block">{c.name}</span>
+                    <span className="block text-quiet">{t("members", { count: counts.get(c.id) ?? 1 })}{c.runs ? `, ${t("youRunIt")}` : ""}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </Case>
+      <aside><CreateCircleForm /></aside>
     </div>
   );
 }

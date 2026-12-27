@@ -16,7 +16,7 @@ export function JoinButton({ code, label }: { code: string; label: string }) {
   return (
     <>
       {error ? <Alert>{error === "circle_full" ? t("full") : error === "invalid_invite" ? t("invalidInvite") : tc("error")}</Alert> : null}
-      <Button size="full" disabled={pending} onClick={() => {
+      <Button size="big" disabled={pending} onClick={() => {
         setError(null);
         start(async () => {
           const r = await settle(joinCircle({ code }));

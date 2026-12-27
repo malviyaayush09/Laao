@@ -13,7 +13,7 @@ export function SaveSearch({ kind, filters, label }: { kind: "trips" | "requests
   const router = useRouter();
   if (done) return <Alert tone="ok">{t("saved")}</Alert>;
   return (
-    <Button variant="ghost"  disabled={pending} onClick={() => start(async () => {
+    <Button variant="word" disabled={pending} onClick={() => start(async () => {
       const clean = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined));
       const r = await saveSearch({ kind, label: label || kind, filters: clean });
       if (r.ok) { setDone(true); router.refresh(); }
@@ -25,13 +25,13 @@ export function SavedSearchList({ title, searches, removeLabel }: { title: strin
   const [pending, start] = useTransition();
   const router = useRouter();
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-lg">{title}</h2>
-      <ul>
+    <section className="pad mt-12 max-w-(--form)">
+      <h2 className="head mb-2">{title}</h2>
+      <ul className="lines">
         {searches.map((s) => (
-          <li key={s.id} className="flex items-center justify-between gap-2 border-b border-line">
-            <span className="text-[15px]">{s.label}</span>
-            <Button variant="ghost" disabled={pending} onClick={() => start(async () => { await deleteSearch({ id: s.id }); router.refresh(); })}>{removeLabel}</Button>
+          <li key={s.id} className="flex items-center justify-between gap-6 py-1.5">
+            <span className="font-semibold">{s.label}</span>
+            <Button variant="word" disabled={pending} onClick={() => start(async () => { await deleteSearch({ id: s.id }); router.refresh(); })}>{removeLabel}</Button>
           </li>
         ))}
       </ul>

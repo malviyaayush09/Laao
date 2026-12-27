@@ -15,5 +15,5 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     db.from("profile_badges").select("kind").eq("user_id", id),
   ]);
   if (!profile) notFound();
-  return <ProfileCard profile={profile} badges={[...new Set((badges ?? []).map((b) => b.kind).filter((k): k is string => Boolean(k)))]} />;
+  return <div className="solo"><ProfileCard profile={profile} badges={[...new Set((badges ?? []).map((b) => b.kind).filter((k): k is string => Boolean(k)))]} /></div>;
 }

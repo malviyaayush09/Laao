@@ -1,18 +1,22 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { Case } from "@/components/laao/case";
 import { LandedCostCard } from "@/components/laao/landed-cost-card";
+import { Thing } from "@/components/laao/thing";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
 import { Checkbox, Field, FormSection, Input, Select, Textarea } from "@/components/ui/field";
 import { Link, useRouter } from "@/i18n/navigation";
 import { addDays, todayIst } from "@/lib/dates";
 import { formatInr, fromMinor } from "@/lib/money";
+import { thingFor } from "@/lib/things";
 import { useKeepTyped } from "@/lib/use-keep-typed";
 import { settle } from "@/lib/settle";
 import { createRequest, previewProductLink, type Quote, quoteRequest } from "@/server/actions/requests";
 
 interface Props {
+  head: ReactNode;
   countries: { code: string; name: string; currency: string }[];
   currencies: string[];
   cities: { id: string; name: string }[];
@@ -20,7 +24,7 @@ interface Props {
   defaultCity: string;
 }
 
-export function RequestForm({ countries, currencies, cities, categories, defaultCity }: Props) {
+export function RequestForm({ head, countries, currencies, cities, categories, defaultCity }: Props) {
   const t = useTranslations("request");
   const tc = useTranslations("common");
   const tr = useTranslations("restricted");
@@ -100,7 +104,9 @@ export function RequestForm({ countries, currencies, cities, categories, default
   const reasons = (quote?.restricted.reasons ?? []).map((k) => tr(k as never)).join("; ");
 
   return (
-    <form ref={typed} onSubmit={submit} className="flex flex-col gap-7" noValidate>
+    <form ref={typed} onSubmit={submit} className="duo duo-form" noValidate>
+      <Case>
+      {head}
       <FormSection title={t("what")}>
       <Field label={t("link")} htmlFor="url" hint={fetching ? t("fetching") : prefilled ? t("prefilled") : t("linkHint")} optionalLabel={tc("optional")}>
         <Input id="url" type="url" inputMode="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} onBlur={() => void autofill(url)}
@@ -109,7 +115,7 @@ export function RequestForm({ countries, currencies, cities, categories, default
       <Field label={t("title")} htmlFor="title" error={errors.title ? tc("required") : undefined}>
         <Input id="title" required minLength={3} maxLength={140} placeholder={t("titlePlaceholder")} value={v.title} onChange={(e) => set("title", e.target.value)} />
       </Field>
-      <div className="grid grid-cols-[1fr_6rem] gap-3">
+      <div className="grid grid-cols-[1fr_6rem] gap-4">
         <Field label={t("category")} htmlFor="category">
           <Select id="category" value={v.categorySlug} onChange={(e) => {
             set("categorySlug", e.target.value);
@@ -125,7 +131,7 @@ export function RequestForm({ countries, currencies, cities, categories, default
       </div>
       </FormSection>
       <FormSection title={t("money")}>
-      <div className="grid grid-cols-[1fr_7rem] gap-3">
+      <div className="grid grid-cols-[1fr_7rem] gap-4">
         <Field label={t("price")} htmlFor="price" hint={quote ? t("priceInr", { amount: formatInr(quote.priceInrPaise) }) : undefined} error={errors.price ? tc("required") : undefined}>
           <Input id="price" type="number" inputMode="decimal" min={0} step="0.01" required value={v.price} onChange={(e) => set("price", e.target.value)} />
         </Field>
@@ -146,7 +152,7 @@ export function RequestForm({ countries, currencies, cities, categories, default
       {quote?.rewardFlag === "low" ? <Alert>{t("rewardLow")}</Alert> : quote?.rewardFlag === "high" ? <Alert>{t("rewardHigh")}</Alert> : null}
       </FormSection>
       <FormSection title={t("where")}>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 items-end gap-4">
         <Field label={t("fromCountry")} htmlFor="fromCountry">
           <Select id="fromCountry" value={v.fromCountry} onChange={(e) => {
             set("fromCountry", e.target.value);
@@ -164,7 +170,7 @@ export function RequestForm({ countries, currencies, cities, categories, default
           </Select>
         </Field>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 items-end gap-4">
         <Field label={t("neededBy")} htmlFor="neededBy" optionalLabel={tc("optional")}>
           <Input id="neededBy" type="date" min={today} max={addDays(today, 365)} value={v.neededBy} onChange={(e) => set("neededBy", e.target.value)} />
         </Field>
@@ -178,18 +184,27 @@ export function RequestForm({ countries, currencies, cities, categories, default
       </Field>
       </FormSection>
 
+      </Case>
+
+      <aside className="flex flex-col gap-6">
+        <div className="stick flex flex-col gap-6">
+          <Thing name={v.title ? thingFor(v.title, v.categorySlug) : "parcel"} asked={!v.title} className="h-36 w-44 lg:h-52 lg:w-64" />
+          {quote ? <LandedCostCard cost={quote.landed} /> : null}
+        </div>
+      </aside>
+
+      <div className="side flex flex-col items-start gap-4">
       {prohibited ? (
-        <Alert>{t("prohibited", { reason: reasons })} <Link href="/legal/prohibited-items" className="underline">↗</Link></Alert>
+        <Alert>{t("prohibited", { reason: reasons })} <Link href="/legal/prohibited-items" className="word">{tr("seeList")}</Link></Alert>
       ) : quote?.restricted.level === "restricted" ? (
         <Alert>{t("restricted", { reason: reasons })}</Alert>
       ) : null}
-      {quote ? <LandedCostCard cost={quote.landed} /> : null}
-      <p className="text-xs text-muted">{tt("visibility")}: {tt("vis_public")}</p>
-
+      <p className="text-sm text-quiet">{tt("visibility")}: {tt("vis_public")}</p>
       {formError ? <Alert>{formError}</Alert> : null}
-      <Button type="submit" size="full" disabled={pending || prohibited || !v.title || !v.price || !v.reward || !v.deliverCityId}>
+      <Button type="submit" size="big" disabled={pending || prohibited || !v.title || !v.price || !v.reward || !v.deliverCityId}>
         {pending ? tc("saving") : t("submit")}
       </Button>
+      </div>
     </form>
   );
 }

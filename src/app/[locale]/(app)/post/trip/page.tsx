@@ -9,9 +9,8 @@ export default async function PostTripPage({ params }: { params: Promise<{ local
   const viewer = await requireViewer();
   const [ref, t, tc] = await Promise.all([getReference(), getTranslations("trip"), getTranslations("categories")]);
   return (
-    <div className="flex flex-col gap-5">
-      <h1 className="text-xl">{t("formTitle")}</h1>
       <TripForm
+        title={t("formTitle")}
         countries={ref.originCountries.map((c) => ({ code: c.code, name: c.name }))}
         origins={ref.originMetros.map((c) => ({ id: c.id, name: c.name, country: c.country_code }))}
         pickups={serverEnv().PICKUPS_ENABLED === "true"}
@@ -19,6 +18,5 @@ export default async function PostTripPage({ params }: { params: Promise<{ local
         categories={ref.categories.map((c) => ({ slug: c.slug, name: tc(c.slug as never) }))}
         defaultCity={viewer.profile.home_city_id ?? ""}
       />
-    </div>
   );
 }

@@ -15,14 +15,14 @@ export function ProfileEditor(p: { displayName: string; bio: string; homeCityId:
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   return (
-    <details className="border-y border-line">
-      <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">{t("editTitle")}</summary>
-      <form className="flex flex-col gap-4 pb-5 pt-2" onSubmit={(e) => {
+    <details>
+      <summary className="word text-lg">{t("editTitle")}</summary>
+      <form className="flex max-w-(--form) flex-col gap-5 pt-4" onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
         start(async () => {
           const r = await updateProfile({ displayName: String(f.get("name")), bio: String(f.get("bio") ?? ""), homeCityId: String(f.get("city")), whatsapp: String(f.get("whatsapp") ?? "") });
-          setMsg(r.ok ? { ok: true, text: tc("save") + " ✓" } : { ok: false, text: tc("error") });
+          setMsg(r.ok ? { ok: true, text: tc("saved") } : { ok: false, text: tc("error") });
           if (r.ok) router.refresh();
         });
       }}>
@@ -35,7 +35,7 @@ export function ProfileEditor(p: { displayName: string; bio: string; homeCityId:
           <Input id="whatsapp" name="whatsapp" type="tel" inputMode="tel" placeholder="+919845012345" defaultValue={p.whatsapp} />
         </Field>
         {msg ? <Alert tone={msg.ok ? "ok" : "warn"}>{msg.text}</Alert> : null}
-        <Button type="submit" disabled={pending}>{pending ? tc("saving") : tc("save")}</Button>
+        <Button type="submit" className="self-start" disabled={pending}>{pending ? tc("saving") : tc("save")}</Button>
       </form>
     </details>
   );

@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { Case } from "@/components/laao/case";
 import { Link } from "@/i18n/navigation";
 import { requireViewer } from "@/server/auth";
 import { successor } from "@/server/circles/rules";
@@ -25,30 +26,34 @@ export default async function CirclePage({ params }: { params: Promise<{ locale:
   const next = successor(members, viewer.id);
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
   return (
-    <div className="flex flex-col gap-9">
-      <header className="flex flex-col gap-2">
-        <h1 className="break-words text-xl">{circle.name}</h1>
-        {circle.description ? <p className="break-words">{circle.description}</p> : null}
-        <p className="text-muted">{t("whatItDoes")}</p>
-      </header>
-      <InviteLink circleId={circle.id} name={circle.name} url={`${site}/join/${circle.invite_code}`} canChange={manages} />
-      <section>
-        <h2 className="text-lg">{t("members", { count: members.length })}</h2>
-        <ul>
-          {members.map((m) => (
-            <li key={m.userId} className="border-b border-line py-1.5">
-              <RemoveMember circleId={circle.id} userId={m.userId} name={nameOf(m.userId)} allowed={manages && m.userId !== viewer.id && (m.role !== "owner" || viewer.isAdmin)}>
-                <Link href={`/u/${m.userId}`} className="flex min-h-12 min-w-0 flex-1 flex-col justify-center">
-                  <span className="break-words font-semibold leading-snug">{nameOf(m.userId)}{m.userId === viewer.id ? ` (${t("you")})` : ""}</span>
-                  <span className="text-sm text-muted">{tr("trust", { score: people.get(m.userId)?.trust_score ?? 10 })}{m.role === "owner" ? `, ${t("runsIt")}` : ""}</span>
-                </Link>
-              </RemoveMember>
-            </li>
-          ))}
-        </ul>
-        {members.length === 1 ? <p className="pt-3 text-sm text-muted">{t("onlyYou")}</p> : null}
-      </section>
-      <LeaveOrClose circleId={circle.id} canLeave={Boolean(me) && members.length > 1} canClose={manages} nextName={me?.role === "owner" && next ? nameOf(next.userId) : null} />
+    <div className="duo">
+      <Case inner="flex flex-col gap-8">
+        <header>
+          <h1 className="title">{circle.name}</h1>
+          {circle.description ? <p className="mt-3 max-w-(--measure) break-words text-lg">{circle.description}</p> : null}
+          <p className="mt-2 max-w-(--measure) text-quiet">{t("whatItDoes")}</p>
+        </header>
+        <InviteLink circleId={circle.id} name={circle.name} url={`${site}/join/${circle.invite_code}`} canChange={manages} />
+      </Case>
+      <aside className="flex flex-col gap-8">
+        <section>
+          <h2 className="head mb-3">{t("members", { count: members.length })}</h2>
+          <ul className="lines">
+            {members.map((m) => (
+              <li key={m.userId} className="py-1.5">
+                <RemoveMember circleId={circle.id} userId={m.userId} name={nameOf(m.userId)} allowed={manages && m.userId !== viewer.id && (m.role !== "owner" || viewer.isAdmin)}>
+                  <Link href={`/u/${m.userId}`} className="flex min-h-12 min-w-0 flex-1 flex-col justify-center hover:underline">
+                    <span className="name">{nameOf(m.userId)}{m.userId === viewer.id ? ` (${t("you")})` : ""}</span>
+                    <span className="text-quiet">{tr("trust", { score: people.get(m.userId)?.trust_score ?? 10 })}{m.role === "owner" ? `, ${t("runsIt")}` : ""}</span>
+                  </Link>
+                </RemoveMember>
+              </li>
+            ))}
+          </ul>
+          {members.length === 1 ? <p className="pt-3 text-quiet">{t("onlyYou")}</p> : null}
+        </section>
+        <LeaveOrClose circleId={circle.id} canLeave={Boolean(me) && members.length > 1} canClose={manages} nextName={me?.role === "owner" && next ? nameOf(next.userId) : null} />
+      </aside>
     </div>
   );
 }

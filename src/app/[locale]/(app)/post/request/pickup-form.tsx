@@ -1,19 +1,23 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useEffect, useState, useTransition } from "react";
-import { PostIcon } from "@/components/laao/icons";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { Case } from "@/components/laao/case";
+import { ItemList } from "@/components/laao/item-list";
+import { Thing } from "@/components/laao/thing";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/card";
 import { Checkbox, Field, FormSection, Input, Select, Textarea } from "@/components/ui/field";
 import { useRouter } from "@/i18n/navigation";
 import { addDays, todayIst } from "@/lib/dates";
 import { formatInr } from "@/lib/money";
+import { thingFor } from "@/lib/things";
 import { useKeepTyped } from "@/lib/use-keep-typed";
 import { createPickupRequest } from "@/server/actions/pickup";
 import { quoteRequest } from "@/server/actions/requests";
 import { PICKUP_MAX_ITEMS, PICKUP_MAX_PAISE } from "@/server/pickup/rules";
 
 interface Props {
+  head: ReactNode;
   origins: { country: string; cities: { id: string; name: string }[] }[];
   cities: { id: string; name: string }[];
   categories: { slug: string; name: string; weight: number }[];
@@ -21,7 +25,7 @@ interface Props {
 }
 interface Row { key: number; name: string; quantity: string; value: string }
 
-export function PickupForm({ origins, cities, categories, defaultCity }: Props) {
+export function PickupForm({ head, origins, cities, categories, defaultCity }: Props) {
   const t = useTranslations("pickup");
   const tr = useTranslations("request");
   const tc = useTranslations("common");
@@ -85,7 +89,9 @@ export function PickupForm({ origins, cities, categories, defaultCity }: Props) 
 
   const today = todayIst();
   return (
-    <form ref={typed} onSubmit={submit} className="flex flex-col gap-7" noValidate>
+    <form ref={typed} onSubmit={submit} className="duo duo-form" noValidate>
+      <Case>
+      {head}
       <FormSection title={t("whatTitle")}>
         <Field label={t("titleLabel")} htmlFor="title"><Input id="title" required minLength={3} maxLength={140} placeholder={t("titlePlaceholder")} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
         <Field label={tr("category")} htmlFor="category" hint={t("categoryHint")}>
@@ -95,20 +101,20 @@ export function PickupForm({ origins, cities, categories, defaultCity }: Props) 
         </Field>
         <div role="group" aria-labelledby="list-l" className="flex flex-col gap-3">
           <div>
-            <p id="list-l" className="text-sm font-semibold">{t("listLabel")}</p>
-            <p className="text-xs text-muted">{t("listHint")}</p>
+            <p id="list-l" className="font-semibold">{t("listLabel")}</p>
+            <p className="text-sm text-quiet">{t("listHint")}</p>
           </div>
           {rows.map((r, i) => (
             <div key={r.key} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2">
               <Input className="col-span-2" aria-label={t("itemName", { n: i + 1 })} placeholder={t("itemPlaceholder")} maxLength={120} value={r.name} onChange={(e) => change(r.key, { name: e.target.value })} />
-              <label className="flex flex-col gap-1 text-xs text-muted">{t("qtyLabel")}<Input aria-label={t("itemQty", { n: i + 1 })} type="number" inputMode="numeric" min={1} max={10} value={r.quantity} onChange={(e) => change(r.key, { quantity: e.target.value })} /></label>
-              <label className="flex flex-col gap-1 text-xs text-muted">{t("valueLabel")}<Input aria-label={t("itemValue", { n: i + 1 })} type="number" inputMode="numeric" min={1} value={r.value} onChange={(e) => change(r.key, { value: e.target.value })} /></label>
-              {rows.length > 1 ? <Button variant="ghost" className="col-span-2 justify-self-start text-xs font-normal" onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))}>{t("remove", { n: i + 1 })}</Button> : null}
+              <label className="flex flex-col gap-1 text-sm text-quiet">{t("qtyLabel")}<Input aria-label={t("itemQty", { n: i + 1 })} type="number" inputMode="numeric" min={1} max={10} value={r.quantity} onChange={(e) => change(r.key, { quantity: e.target.value })} /></label>
+              <label className="flex flex-col gap-1 text-sm text-quiet">{t("valueLabel")}<Input aria-label={t("itemValue", { n: i + 1 })} type="number" inputMode="numeric" min={1} value={r.value} onChange={(e) => change(r.key, { value: e.target.value })} /></label>
+              {rows.length > 1 ? <Button variant="alarm" className="col-span-2 justify-self-start" onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))}>{t("remove", { n: i + 1 })}</Button> : null}
             </div>
           ))}
           <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
-            {rows.length < PICKUP_MAX_ITEMS ? <Button variant="secondary" onClick={() => setRows((all) => [...all, { key: Math.max(...all.map((x) => x.key)) + 1, name: "", quantity: "1", value: "" }])}><PostIcon width={20} height={20} />{t("addItem")}</Button> : <span />}
-            {total > 0 ? <p className={`text-sm font-semibold tabular-nums ${over ? "text-warn" : ""}`}>{t("total", { amount: formatInr(total) })}</p> : null}
+            {rows.length < PICKUP_MAX_ITEMS ? <Button variant="secondary" onClick={() => setRows((all) => [...all, { key: Math.max(...all.map((x) => x.key)) + 1, name: "", quantity: "1", value: "" }])}>{t("addItem")}</Button> : <span />}
+            {total > 0 ? <p className={`pay ${over ? "text-alarm" : ""}`}>{t("total", { amount: formatInr(total) })}</p> : null}
           </div>
           {over ? <Alert>{t("overCap", { max: formatInr(PICKUP_MAX_PAISE) })}</Alert> : null}
         </div>
@@ -122,7 +128,7 @@ export function PickupForm({ origins, cities, categories, defaultCity }: Props) 
             {origins.map((o) => <optgroup key={o.country} label={o.country}>{o.cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>)}
           </Select>
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 items-end gap-4">
           <Field label={tr("deliverTo")} htmlFor="deliverTo">
             <Select id="deliverTo" required value={to} onChange={(e) => setTo(e.target.value)}><option value="" disabled />{cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
           </Field>
@@ -138,11 +144,26 @@ export function PickupForm({ origins, cities, categories, defaultCity }: Props) 
         <Field label={tr("notes")} htmlFor="notes" optionalLabel={tc("optional")}><Textarea id="notes" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
       </FormSection>
 
-      <div className="rounded-xl bg-surface p-4 ring-1 ring-line">
+      </Case>
+
+      <aside>
+        <div className="stick flex flex-col gap-6">
+          <Thing name={title ? thingFor(title, category) : "parcel"} asked={!title} className="h-36 w-44 lg:h-52 lg:w-64" />
+          {total > 0 ? (
+            <section className="paper receipt"><h2 className="head mb-3">{t("insideTitle")}</h2>
+              <ItemList totalLabel={t("declared")} items={rows.filter((r) => r.name && Number(r.value) > 0).map((r) => ({ id: String(r.key), name: r.name, quantity: Number(r.quantity) || 1, valuePaise: Number(r.value) * 100 }))} />
+            </section>
+          ) : null}
+        </div>
+      </aside>
+
+      <div className="side flex flex-col items-start gap-4">
+      <div>
         <Checkbox id="promise" checked={promise} onChange={(e) => setPromise(e.target.checked)} label={t("promise")} />
       </div>
       {error ? <Alert>{error}</Alert> : null}
-      <Button type="submit" size="full" disabled={pending || !promise || over || !listed || title.trim().length < 3 || !from || !to || !(Number(reward) >= 100)}>{pending ? tc("saving") : tr("submit")}</Button>
+      <Button type="submit" size="big" disabled={pending || !promise || over || !listed || title.trim().length < 3 || !from || !to || !(Number(reward) >= 100)}>{pending ? tc("saving") : tr("submit")}</Button>
+      </div>
     </form>
   );
 }

@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Alert, Card } from "@/components/ui/card";
+import { Alert } from "@/components/ui/card";
 import { Checkbox, Field, Input } from "@/components/ui/field";
 import { useRouter } from "@/i18n/navigation";
 import { settle } from "@/lib/settle";
@@ -33,17 +33,17 @@ export function DeleteAccount() {
   const [pending, start] = useTransition();
   const router = useRouter();
   return (
-    <Card className="flex flex-col gap-3 border-warn">
-      <h2 className="text-lg">{t("deleteTitle")}</h2>
-      <p className="text-sm">{t("deleteHint")}</p>
+    <section className="paper sheet flex flex-col gap-4">
+      <h2 className="head">{t("deleteTitle")}</h2>
+      <p>{t("deleteHint")}</p>
       <div ref={typed}><Field label={t("deleteConfirm")} htmlFor="del"><Input id="del" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" /></Field></div>
       {error ? <Alert>{error}</Alert> : null}
-      <Button variant="danger" disabled={pending || confirm !== "DELETE"} onClick={() => start(async () => {
+      <Button variant="alarm" className="self-start" disabled={pending || confirm !== "DELETE"} onClick={() => start(async () => {
         const r = await settle(deleteAccount({ confirm }));
         if (!r.ok) { setError(r.error === "active_deals" ? t("deleteBlocked") : tc("error")); return; }
         router.replace("/");
         router.refresh();
       })}>{t("deleteButton")}</Button>
-    </Card>
+    </section>
   );
 }

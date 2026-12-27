@@ -2,21 +2,22 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { DealTimeline } from "@/components/laao/deal-timeline";
 import { ItemList } from "@/components/laao/item-list";
-import { Facts } from "@/components/laao/facts";
-import { LockIcon, MailIcon, MessageIcon, PhoneCallIcon } from "@/components/laao/icons";
+import { Case } from "@/components/laao/case";
 import { describeNextStep } from "@/components/laao/next-step";
-import { RouteStrip } from "@/components/laao/route-strip";
+import { Thing } from "@/components/laao/thing";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
 import { formatInstant } from "@/lib/dates";
 import { formatInr } from "@/lib/money";
+import { cityName } from "@/lib/route-map";
+import { thingFor } from "@/lib/things";
 import { requireViewer } from "@/server/auth";
 import { serviceClient, userClient } from "@/server/db/clients";
 import { availableEvents, isTerminal, isUnlocked, MAX_COUNTERS } from "@/server/deals/machine";
 import { bothRated, settleDeal, sideOf, snapshotOf } from "@/server/deals/service";
 import { pickupState, profilesById } from "@/server/queries";
-import { getReference, metroOf } from "@/server/reference";
+import { getReference } from "@/server/reference";
 import { PickupPanel } from "./pickup-panel";
 import { DealActions, ReceiptButton } from "./deal-actions";
 
@@ -33,8 +34,8 @@ export default async function DealPage({ params }: { params: Promise<{ locale: s
   if (!side) notFound();
   const other = side === "traveller" ? deal.requester_id : deal.traveller_id;
 
-  const [t, tp, ref, offers, pickup, trip, req, contacts, receipts, myRating, theirRating, people, rated] = await Promise.all([
-    getTranslations("deal"), getTranslations("pickup"), getReference(),
+  const [t, tp, tr, ref, offers, pickup, trip, req, contacts, receipts, myRating, theirRating, people, rated] = await Promise.all([
+    getTranslations("deal"), getTranslations("pickup"), getTranslations("row"), getReference(),
     db.from("offers").select("*").eq("deal_id", id).order("round"),
     // RLS: only the two parties, only once accepted; the code's nonce isn't readable at all.
     deal.kind === "pickup" ? db.from("deal_pickups").select("giver_name, giver_phone_e164, address, photo_paths, return_requested_at").eq("deal_id", id).maybeSingle() : Promise.resolve({ data: null }),
@@ -70,32 +71,33 @@ export default async function DealPage({ params }: { params: Promise<{ locale: s
   const next = await describeNextStep(deal, side, otherName, Boolean(myRating.data), pickupState(pickup.data));
   const closed = isTerminal(deal.status);
   const total = formatInr((isPickup ? 0 : deal.item_value_paise) + deal.agreed_reward_paise + (side === "requester" ? deal.fee_paise : 0));
-  // Where the plane sits on the strip: at the origin until take-off, halfway in the air, in India once landed.
-  const progress = deal.status === "IN_TRANSIT" ? 0.5 : deal.landed_at ? 1 : 0;
+  const failed = ["DECLINED", "CANCELLED", "EXPIRED", "DISPUTED", "REFUNDED"].includes(deal.status);
 
+  const panel = isPickup ? (
+    <PickupPanel dealId={deal.id} side={side} status={deal.status} otherName={otherName}
+      pickup={{ giverName: pickup.data?.giver_name ?? null, giverPhone: pickup.data?.giver_phone_e164 ?? null, address: pickup.data?.address ?? null, photos: pickup.data?.photo_paths.length ?? 0, returnRequested: Boolean(pickup.data?.return_requested_at), items }} />
+  ) : null;
+  // Once it is in the bag, flying comes first and giving it back second.
+  const packedAlready = deal.status === "PURCHASED" && side === "traveller" && !pickup.data?.return_requested_at;
   return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-5">
-        {trip.data ? (
-          <RouteStrip fromCountry={trip.data.from_country} fromCity={trip.data.from_city} metroId={metroOf(trip.data.to_city_id, ref.cityById)}
-            toName={ref.cityById.get(trip.data.to_city_id)?.name ?? ""} progress={progress} />
-        ) : null}
-        <header>
-          <h1 className="text-xl">{req.data?.title ?? "—"}</h1>
-          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-            <Badge tone={deal.status === "COMPLETED" ? "ok" : ["DECLINED", "CANCELLED", "EXPIRED", "DISPUTED", "REFUNDED"].includes(deal.status) ? "warn" : "accent"} data-testid="deal-status">{isPickup && deal.status === "PURCHASED" ? t("status_COLLECTED") : t(`status_${deal.status}`)}</Badge>
-            <span>{side === "traveller" ? t("requester") : t("traveller")}: <Link href={`/u/${other}`} className="-my-2.5 inline-flex min-h-11 items-center font-semibold underline decoration-control underline-offset-4">{otherName}</Link></span>
-          </p>
+    <div className="duo">
+      <Case inner="flex flex-col gap-7">
+        <header className="show">
+          <Thing name={thingFor(req.data?.title ?? "", req.data?.category_slug)} asked={deal.status === "OFFERED"} />
+          <div className="min-w-0">
+            <h1 className="title">{req.data?.title ?? "—"}</h1>
+            {trip.data ? <p className="mt-3 text-lg font-semibold">{tr("fromTo", { from: cityName(trip.data.from_city), to: ref.cityById.get(trip.data.to_city_id)?.name ?? "" })}</p> : null}
+            <p className="mt-1 flex flex-wrap items-center gap-x-3">
+              <Badge tone={deal.status === "COMPLETED" ? "ok" : failed ? "warn" : "neutral"} data-testid="deal-status">{isPickup && deal.status === "PURCHASED" ? t("status_COLLECTED") : t(`status_${deal.status}`)}</Badge>
+              <span>{side === "traveller" ? t("requester") : t("traveller")}: <Link href={`/u/${other}`} className="word">{otherName}</Link></span>
+            </p>
+          </div>
         </header>
-      </div>
 
-      {closed ? null : (
-        <section className="flex flex-col gap-4 rounded-xl bg-surface p-4 ring-1 ring-line sm:p-5">
-          {deal.status === "OFFERED" ? null : <h2 className="text-lg">{next.text}</h2>}
-          {isPickup ? (
-            <PickupPanel dealId={deal.id} side={side} status={deal.status} otherName={otherName}
-              pickup={{ giverName: pickup.data?.giver_name ?? null, giverPhone: pickup.data?.giver_phone_e164 ?? null, address: pickup.data?.address ?? null, photos: pickup.data?.photo_paths.length ?? 0, returnRequested: Boolean(pickup.data?.return_requested_at), items }} />
-          ) : null}
+        {closed ? null : (
+        <section className="ask-next mt-0 flex flex-col gap-4">
+          {deal.status === "OFFERED" ? null : <h2 className="head">{next.text}</h2>}
+          {packedAlready ? null : panel}
           <DealActions
             dealId={deal.id}
             side={side}
@@ -107,76 +109,76 @@ export default async function DealPage({ params }: { params: Promise<{ locale: s
             rated={Boolean(myRating.data)}
             currency={req.data?.price_currency ?? "USD"}
           />
+          {packedAlready ? panel : null}
         </section>
-      )}
-
-      <section className="flex flex-col gap-4">
-        <Facts items={[
-          [t("agreedReward"), formatInr(deal.agreed_reward_paise)],
-          [isPickup ? tp("declared") : t("itemValue"), formatInr(deal.item_value_paise)],
-          theirRating.data ? [t("stars"), t("theirRating", { stars: theirRating.data.stars })] : null,
-        ]} />
-        <p className="text-sm"><strong className="font-semibold">{side === "requester" ? t("youPay", { amount: total }) : t("youGet", { amount: total })}</strong> ({isPickup ? tp("rewardOnly") : t("and")}). <span className="text-muted">{side === "requester" ? t("payOnHandoverHint") : t("payOnHandoverHintTraveller")}</span></p>
-        {(receipts.data ?? []).length ? <ReceiptButton dealId={deal.id} /> : null}
-      </section>
-
-      {items.length && !listInPanel ? (
-        <section aria-labelledby="in-h">
-          <h2 id="in-h" className="text-lg">{tp("insideTitle")}</h2>
-          <ItemList items={items} totalLabel={tp("declared")} />
-        </section>
-      ) : null}
-
-      {photos.length ? (
-        <section className="flex flex-col gap-3" aria-labelledby="ph-h">
-          <h2 id="ph-h" className="text-lg">{tp("photosAt")}</h2>
-          <ul className="grid grid-cols-3 gap-2">
-            {photos.map((src, i) => (
-              <li key={src}><a href={src} target="_blank" rel="noreferrer">
-                {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
-                <img src={src} alt={tp("photoAlt", { n: i + 1 })} className="aspect-square w-full rounded-lg object-cover" loading="lazy" />
-              </a></li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <section aria-labelledby="c-h" className="flex flex-col gap-3">
-        <h2 id="c-h" className="text-lg">{t("contacts")}</h2>
-        {unlocked && contacts.data ? (
-          <div className="flex flex-col items-start gap-1 text-sm" data-testid="contacts">
-            <Link href={`/deals/${deal.id}/chat`} className={buttonVariants({ variant: "ink", className: "mb-2" })}><MessageIcon width={20} height={20} />{t("openChat")}</Link>
-            {contacts.data.phone_e164 ? <a className="flex min-h-11 items-center gap-2.5 underline decoration-control underline-offset-4" href={`tel:${contacts.data.phone_e164}`}><PhoneCallIcon width={18} height={18} />{contacts.data.phone_e164}</a> : null}
-            {contacts.data.whatsapp_e164 ? <a className="flex min-h-11 items-center gap-2.5 underline decoration-control underline-offset-4" href={`https://wa.me/${contacts.data.whatsapp_e164.slice(1)}`}><MessageIcon width={18} height={18} />{t("whatsapp")} {contacts.data.whatsapp_e164}</a> : null}
-            {contacts.data.email ? <a className="flex min-h-11 items-center gap-2.5 break-all underline decoration-control underline-offset-4" href={`mailto:${contacts.data.email}`}><MailIcon width={18} height={18} className="shrink-0" />{contacts.data.email}</a> : null}
-          </div>
-        ) : (
-          <p className="flex items-start gap-2.5 text-sm text-muted" data-testid="contacts-locked"><LockIcon width={18} height={18} className="mt-0.5 shrink-0" />{t("contactsLocked")}</p>
         )}
-      </section>
 
-      <section aria-labelledby="tl-h" className="flex flex-col gap-4">
-        <h2 id="tl-h" className="text-lg">{t("timeline")}</h2>
-        <DealTimeline status={deal.status} stamps={stamps} pickup={isPickup} />
-        {["DECLINED", "CANCELLED", "EXPIRED", "DISPUTED", "REFUNDED"].includes(deal.status) ? (
-          <p className="flex justify-between gap-4 font-semibold text-warn"><span>{t(`status_${deal.status}`)}</span>{deal.closed_at ? <time className="text-sm font-normal">{formatInstant(deal.closed_at)}</time> : null}</p>
+        <section aria-labelledby="tl-h" className="ask-next mt-0">
+          <h2 id="tl-h" className="mb-5 font-bold">{t("timeline")}</h2>
+          <DealTimeline status={deal.status} stamps={stamps} pickup={isPickup} />
+          {failed ? <p className="mt-4 flex flex-wrap justify-between gap-x-4 font-bold text-alarm"><span>{t(`status_${deal.status}`)}</span>{deal.closed_at ? <time className="font-normal">{formatInstant(deal.closed_at)}</time> : null}</p> : null}
+        </section>
+      </Case>
+
+      <aside className="flex flex-col gap-10">
+        <section aria-labelledby="c-h">
+          <h2 id="c-h" className="head mb-3">{t("contacts")}</h2>
+          {unlocked && contacts.data ? (
+            <div className="flex flex-col items-start" data-testid="contacts">
+              <Link href={`/deals/${deal.id}/chat`} className={buttonVariants({ className: "mb-2" })}>{t("openChat")}</Link>
+              {contacts.data.phone_e164 ? <a className="word" href={`tel:${contacts.data.phone_e164}`}>{contacts.data.phone_e164}</a> : null}
+              {contacts.data.whatsapp_e164 ? <a className="word" href={`https://wa.me/${contacts.data.whatsapp_e164.slice(1)}`}>{t("whatsapp")} {contacts.data.whatsapp_e164}</a> : null}
+              {contacts.data.email ? <a className="word break-all" href={`mailto:${contacts.data.email}`}>{contacts.data.email}</a> : null}
+            </div>
+          ) : <p className="text-quiet" data-testid="contacts-locked">{t("contactsLocked")}</p>}
+        </section>
+
+        <section className="paper receipt">
+          <h2 className="head mb-3">{side === "requester" ? t("youPay", { amount: total }) : t("youGet", { amount: total })}</h2>
+          <dl className="sum">
+            <div><dt>{isPickup ? tp("declared") : t("itemValue")}</dt><dd>{formatInr(deal.item_value_paise)}</dd></div>
+            <div><dt>{t("agreedReward")}</dt><dd>{formatInr(deal.agreed_reward_paise)}</dd></div>
+          </dl>
+          <p className="mt-2 text-sm text-quiet">{side === "requester" ? t("payOnHandoverHint") : t("payOnHandoverHintTraveller")}</p>
+          {(receipts.data ?? []).length ? <ReceiptButton dealId={deal.id} /> : null}
+        </section>
+
+        {theirRating.data ? <p className="name">{t("theirRating", { stars: theirRating.data.stars })}</p> : null}
+
+        {items.length && !listInPanel ? (
+          <section aria-labelledby="in-h" className="paper receipt">
+            <h2 id="in-h" className="head mb-3">{tp("insideTitle")}</h2>
+            <ItemList items={items} totalLabel={tp("declared")} />
+          </section>
         ) : null}
-      </section>
 
-      <section aria-labelledby="o-h">
-        <h2 id="o-h" className="text-lg">{t("offers")}</h2>
-        <ol>
-          {(offers.data ?? []).map((o) => (
-            <li key={o.id} className="border-b border-line py-3 text-sm">
-              <p className="flex justify-between gap-4">
-                <span className="font-semibold">{t("offerBy", { who: o.by_user_id === viewer.id ? t("you") : otherName, amount: formatInr(o.reward_paise) })}</span>
-                <time className="shrink-0 tabular-nums text-muted">{formatInstant(o.created_at)}</time>
-              </p>
-              {o.message ? <p className="mt-1 text-muted">{o.message}</p> : null}
-            </li>
-          ))}
-        </ol>
-      </section>
+        {photos.length ? (
+          <section aria-labelledby="ph-h">
+            <h2 id="ph-h" className="head mb-3">{tp("photosAt")}</h2>
+            <ul className="grid grid-cols-3 gap-2">
+              {photos.map((src, i) => (
+                <li key={src}><a href={src} target="_blank" rel="noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
+                  <img src={src} alt={tp("photoAlt", { n: i + 1 })} className="aspect-square w-full rounded-photo object-cover" loading="lazy" />
+                </a></li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        <section aria-labelledby="o-h">
+          <h2 id="o-h" className="head mb-3">{t("offers")}</h2>
+          <ol className="lines">
+            {(offers.data ?? []).map((o) => (
+              <li key={o.id} className="py-3">
+                <p className="font-semibold">{t("offerBy", { who: o.by_user_id === viewer.id ? t("you") : otherName, amount: formatInr(o.reward_paise) })}</p>
+                {o.message ? <p className="mt-1">{o.message}</p> : null}
+                <time className="text-sm text-quiet">{formatInstant(o.created_at)}</time>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </aside>
     </div>
   );
 }

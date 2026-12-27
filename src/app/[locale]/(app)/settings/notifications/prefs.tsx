@@ -10,14 +10,14 @@ interface Grid { event: string; label: string; channels: { channel: string; labe
 export function PrefsTable({ grid }: { grid: Grid[] }) {
   const [, start] = useTransition();
   return (
-    <div className="flex flex-col gap-4">
+    <div className="lines w-full">
       {grid.map((row) => (
-        <fieldset key={row.event} className="rounded-xl border border-line p-3">
-          <legend className="px-1 font-extrabold">{row.label}</legend>
-          <div className="grid grid-cols-3 gap-1">
+        <fieldset key={row.event} aria-label={row.label} className="flex flex-wrap items-center gap-x-8 gap-y-1 py-3">
+          <p aria-hidden className="min-w-56 flex-1 font-semibold">{row.label}</p>
+          <div className="flex flex-wrap gap-x-7">
             {row.channels.map((c) => (
-              <label key={c.channel} className="flex min-h-11 items-center gap-2 text-sm">
-                <input type="checkbox" defaultChecked={c.enabled} className="size-5 accent-[var(--accent)]"
+              <label key={c.channel} className="flex min-h-11 cursor-pointer items-center gap-2.5">
+                <input type="checkbox" defaultChecked={c.enabled} className="tick"
                   onChange={(e) => start(async () => { await setNotificationPref({ event: row.event, channel: c.channel, enabled: e.target.checked }); })} />
                 {c.label}
               </label>
