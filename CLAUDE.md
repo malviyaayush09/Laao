@@ -26,7 +26,7 @@ At the start of every session read `docs/ARCHITECTURE.md` and `docs/PROGRESS.md`
 pnpm install
 pnpm supabase start          # local Postgres/Auth/Storage/Realtime/Inbucket (needs Docker)
 pnpm db:reset                # supabase db reset: migrations + supabase/seed.sql
-pnpm seed:sample             # 40 trips / 80 requests, is_sample = true (localhost only)
+pnpm seed:sample             # one example trip and request, is_sample = true (never on a live database)
 pnpm dev                     # Next.js on :3000
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
 pnpm test:rls                # Vitest against local Supabase

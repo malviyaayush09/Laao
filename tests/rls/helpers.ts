@@ -27,7 +27,10 @@ export async function makeUser(label: string): Promise<TestUser> {
 
 export async function deleteUsers(users: TestUser[]): Promise<void> {
   const svc = service();
-  for (const u of users) await svc.auth.admin.deleteUser(u.id);
+  const ids = users.map((u) => u.id);
+  // Posts outlive their owner by design, so remove them first or they stay in everyone's Explore.
+  await Promise.all([svc.from("trips").delete().in("traveller_id", ids), svc.from("requests").delete().in("requester_id", ids)]);
+  for (const id of ids) await svc.auth.admin.deleteUser(id);
 }
 
 export function isoDays(offset: number): string {

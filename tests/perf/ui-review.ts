@@ -103,14 +103,13 @@ try {
     return { r, d: d.id };
   };
   const [toCollect, collected, toShare] = [await mkPickup(priya, trip, true, 0), await mkPickup(priya, trip, true, 2), await mkPickup(me, priyaTrip, false, 0)];
-  const pool = check(await db.from("requests").select("id").eq("is_sample", true).eq("status", "open").eq("deliver_city_id", "bengaluru").eq("from_country", "US").limit(3));
+  const pool = await Promise.all(["Kindle Paperwhite 16 GB", "Garmin Forerunner 265", "LEGO Technic 42151"].map(async (title) => ({ id: await mkReq(title) })));
   await db.from("matches").insert(pool.map((r, i) => ({ trip_id: trip, request_id: r.id, score: 80 - i * 6, reasons: [{ key: "same_route" }, { key: "lands_before", params: { days: 6 + i * 3 } }, { key: "good_reward" }] })));
-  const sample = check(await db.from("requests").select("id").eq("is_sample", true).eq("status", "open").not("from_country", "is", null).limit(1).single()).id;
   const urls: [string, string][] = [
     ["home", "/"], ["explore", "/explore"], ["explore-requests", "/explore?tab=requests"], ["post-trip", "/post/trip"], ["post-request", "/post/request"],
-    ["trip", `/trips/${trip}`], ["request", `/requests/${sample}`], ["deal-offer", `/deals/${offer}`], ["deal-flying", `/deals/${flying}`], ["chat", `/deals/${flying}/chat`],
+    ["trip", `/trips/${trip}`], ["request", `/requests/${pool[0]?.id}`], ["deal-offer", `/deals/${offer}`], ["deal-flying", `/deals/${flying}`], ["chat", `/deals/${flying}/chat`],
     ["post-pickup", "/post/request?kind=pickup"], ["pickup-request", `/requests/${toShare.r}`], ["pickup-collect", `/deals/${toCollect.d}`], ["pickup-collected", `/deals/${collected.d}`], ["pickup-share", `/deals/${toShare.d}`],
-    ["circles", "/circles"], ["circle", `/circles/${circle}`], ["join", `/join/${invite.invite_code}`], ["deals", "/deals"], ["profile", "/profile"], ["settings", "/settings"],
+    ["circles", "/circles"], ["circle", `/circles/${circle}`], ["join", `/join/${invite.invite_code}`], ["deals", "/deals"], ["profile", "/profile"], ["settings", "/settings"], ["guide", "/guide"], ["guide-pickup", "/guide?for=pickup"],
   ];
   const state = await ctx.storageState();
   lap("data ready");

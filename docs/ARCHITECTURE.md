@@ -40,7 +40,7 @@ laao/
 │  ├─ migrations/                 # 0001_extensions.sql, 0002_core.sql … (never edit an applied one)
 │  └─ seed.sql                    # config tables only (customs, duty, categories, aliases, fees, restricted)
 ├─ scripts/
-│  ├─ seed-sample.ts              # 40 trips + 80 requests over 8 corridors, all is_sample = true
+│  ├─ seed-sample.ts              # one example trip + one example request, is_sample = true
 │  └─ run-cron.ts                 # local stand-in for Vercel Cron
 ├─ src/
 │  ├─ app/
@@ -489,7 +489,6 @@ Most mutations are Server Actions; API routes exist only for cron, webhooks, pus
   Kochi, Pune, Kolkata), categories, `customs_rules` (Baggage Rules 2026, `needs_verification = true` until checked
   against the gazette), `duty_rates` (placeholders, `needs_verification = true`), restricted items (from the CBIC
   prohibited/restricted lists, each with source URL), fees_config.
-- `scripts/seed-sample.ts`: 40 trips + 80 requests over 8 corridors — USA→Bengaluru, USA→Hyderabad, UK→Delhi,
-  UAE→Mumbai, UAE→Kochi, Singapore→Chennai, Canada→Delhi, Australia→Bengaluru — owned by ~30 sample users; every row and
-  profile has `is_sample = true` and the UI shows a SAMPLE pill. Never run against a remote DB (script refuses if the
-  Supabase URL is not localhost).
+- `scripts/seed-sample.ts`: one trip and one request that fit each other. Every row and profile has `is_sample = true` and
+  the UI shows a SAMPLE pill. It started as 40 trips and 80 requests, which hid the real posts and confused new people.
+  Runs only on localhost or the project named in `LAAO_DEV_PROJECT_REF`.

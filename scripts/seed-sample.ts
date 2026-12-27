@@ -1,8 +1,10 @@
 /**
- * Sample data: ~30 users, 40 trips and 80 requests across 8 corridors. Every row is is_sample = true and shows a SAMPLE pill.
+ * Example data: one trip and one request that fit each other, so a new screen shows how a post looks without a wall of
+ * made-up people. Every row is is_sample = true and shows a SAMPLE pill.
  * Refuses to run unless the Supabase URL is localhost or the dedicated dev project (LAAO_DEV_PROJECT_REF).
- *   pnpm seed:sample           add sample data (idempotent: removes previous sample users first)
- *   pnpm seed:sample --clear   remove sample data only
+ *   pnpm seed:sample           add the examples (idempotent: removes the previous ones first)
+ *   pnpm seed:sample --clear   remove the examples only
+ * Leaves alone the practice partner (see practice-partner.ts) and any example person a real person has a deal with.
  */
 import { createClient } from "@supabase/supabase-js";
 import { requireEnv } from "./env";
@@ -16,98 +18,76 @@ if (!["localhost", "127.0.0.1"].includes(host) && !(ref && host.startsWith(`${re
   process.exit(1);
 }
 const db = createClient<Database>(url, requireEnv("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
-
-const CORRIDORS = [
-  { from: "US", city: "bengaluru", origin: ["San Francisco (SFO)", "Seattle (SEA)", "New York (JFK)"], cur: "USD" },
-  { from: "US", city: "hyderabad", origin: ["Dallas (DFW)", "Chicago (ORD)", "New Jersey (EWR)"], cur: "USD" },
-  { from: "GB", city: "delhi", origin: ["London (LHR)", "Manchester (MAN)"], cur: "GBP" },
-  { from: "AE", city: "mumbai", origin: ["Dubai (DXB)", "Abu Dhabi (AUH)"], cur: "AED" },
-  { from: "AE", city: "kochi", origin: ["Dubai (DXB)", "Sharjah (SHJ)"], cur: "AED" },
-  { from: "SG", city: "chennai", origin: ["Singapore (SIN)"], cur: "SGD" },
-  { from: "CA", city: "delhi", origin: ["Toronto (YYZ)", "Vancouver (YVR)"], cur: "CAD" },
-  { from: "AU", city: "bengaluru", origin: ["Sydney (SYD)", "Melbourne (MEL)"], cur: "AUD" },
-] as const;
-const RATE: Record<string, number> = { USD: 85.5, GBP: 108.2, AED: 23.28, SGD: 64.1, CAD: 61.3, AUD: 55.6 };
-const ITEMS = [
-  { title: "AirPods Pro 3", cat: "electronics", usd: 249, w: 0.3 }, { title: "Kindle Paperwhite 16 GB", cat: "electronics", usd: 160, w: 0.3 },
-  { title: "Garmin Forerunner 265", cat: "watch", usd: 449, w: 0.2 }, { title: "Nike Pegasus 41, UK 9", cat: "shoes", usd: 140, w: 1.0 },
-  { title: "LEGO Technic 42151", cat: "toys", usd: 100, w: 1.2 }, { title: "Optimum Nutrition Whey 2 lb", cat: "supplements", usd: 45, w: 1.0 },
-  { title: "The Ordinary skincare set", cat: "cosmetics", usd: 60, w: 0.6 }, { title: "Levi's 511 jeans", cat: "clothing", usd: 70, w: 0.7 },
-  { title: "Sony WH-1000XM6", cat: "electronics", usd: 399, w: 0.5 }, { title: "Baby carrier (Ergobaby)", cat: "baby", usd: 180, w: 1.0 },
-  { title: "Kirkland almonds 1.36 kg", cat: "food", usd: 15, w: 1.4 }, { title: "Atomic Habits (hardcover)", cat: "books", usd: 20, w: 0.6 },
-  { title: "MacBook Air 13 M4", cat: "laptop", usd: 999, w: 1.3 }, { title: "iPhone 17 case + charger", cat: "phone", usd: 79, w: 0.3 },
-];
-const NAMES = ["Aarav", "Diya", "Rohan", "Meera", "Kabir", "Ananya", "Vikram", "Isha", "Arjun", "Sneha", "Nikhil", "Pooja", "Rahul", "Kavya", "Siddharth",
-  "Tara", "Aditya", "Neha", "Karan", "Riya", "Varun", "Priya", "Manish", "Shruti", "Harsh", "Lakshmi", "Faisal", "Zoya", "Joseph", "Anjali"];
-
-let seed = 42;
-const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
-const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)] as T;
 const day = (offset: number) => new Date(Date.now() + 5.5 * 3_600_000 + offset * 86_400_000).toISOString().slice(0, 10);
 
-async function clear() {
-  const { data } = await db.from("profiles").select("id").eq("is_sample", true);
-  const ids = new Set((data ?? []).map((p) => p.id));
-  // Also catch sample auth users from an interrupted run (profile not yet flagged).
+/** Example accounts only: sample1@laao.test and so on. */
+async function sampleIds(): Promise<string[]> {
+  const ids: string[] = [];
   for (let page = 1; page < 20; page++) {
-    const { data: list } = await db.auth.admin.listUsers({ page, perPage: 200 });
-    for (const u of list?.users ?? []) if (/^sample\d+@laao\.test$/.test(u.email ?? "")) ids.add(u.id);
-    if ((list?.users ?? []).length < 200) break;
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 200 });
+    if (error) throw error;
+    ids.push(...data.users.filter((u) => /^sample\d+@laao\.test$/.test(u.email ?? "")).map((u) => u.id));
+    if (data.users.length < 200) break;
   }
-  for (const id of ids) await db.auth.admin.deleteUser(id);
-  await db.from("trips").delete().eq("is_sample", true);
-  await db.from("requests").delete().eq("is_sample", true);
-  console.log(`cleared ${ids.size} sample users`);
+  return ids;
 }
 
-async function main() {
-  await clear();
-  if (process.argv.includes("--clear")) return;
-  const users: string[] = [];
-  for (let i = 0; i < NAMES.length; i++) {
-    const email = `sample${i + 1}@laao.test`;
-    const { data, error } = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: { display_name: NAMES[i] } });
-    if (error || !data.user) throw error ?? new Error("createUser");
-    const corridor = CORRIDORS[i % CORRIDORS.length];
-    await db.from("profiles").update({
-      display_name: `${NAMES[i]} ${String.fromCharCode(65 + (i % 26))}.`, home_city_id: corridor?.city ?? "bengaluru", onboarded_at: new Date().toISOString(),
-      is_sample: true, trust_score: 15 + Math.floor(rand() * 60), deals_completed: Math.floor(rand() * 6),
-    }).eq("id", data.user.id);
-    users.push(data.user.id);
+async function clear(): Promise<void> {
+  const ids = await sampleIds();
+  const [people, deals] = await Promise.all([
+    db.from("profiles").select("id").eq("is_sample", false),
+    db.from("deals").select("traveller_id, requester_id"),
+  ]);
+  if (people.error) throw people.error;
+  if (deals.error) throw deals.error;
+  const real = new Set(people.data.map((p) => p.id));
+  const busy = new Set(deals.data.flatMap((d) => (real.has(d.traveller_id ?? "") ? [d.requester_id] : real.has(d.requester_id ?? "") ? [d.traveller_id] : [])));
+  const gone = ids.filter((id) => !busy.has(id));
+  const kept = ids.filter((id) => busy.has(id));
+  if (gone.length) {
+    const [t, r] = await Promise.all([db.from("trips").delete().in("traveller_id", gone), db.from("requests").delete().in("requester_id", gone)]);
+    if (t.error ?? r.error) throw t.error ?? r.error;
   }
-  const travellers = users.slice(0, 15);
-  const shoppers = users.slice(15);
+  for (const id of gone) {
+    const { error } = await db.auth.admin.deleteUser(id);
+    if (error) throw error;
+  }
+  // Someone kept for one deal keeps only the posts that deal is about.
+  for (const id of kept) {
+    const { data: theirs } = await db.from("deals").select("trip_id, request_id").or(`traveller_id.eq.${id},requester_id.eq.${id}`);
+    const [trips, requests] = await Promise.all([db.from("trips").select("id").eq("traveller_id", id), db.from("requests").select("id").eq("requester_id", id)]);
+    const spare = (rows: { id: string }[] | null, used: (string | null)[]) => (rows ?? []).map((x) => x.id).filter((x) => !used.includes(x));
+    await db.from("trips").delete().in("id", spare(trips.data, (theirs ?? []).map((d) => d.trip_id)));
+    await db.from("requests").delete().in("id", spare(requests.data, (theirs ?? []).map((d) => d.request_id)));
+  }
+  console.log(`removed ${gone.length} example people${kept.length ? `, kept ${kept.length} who a real person has a deal with` : ""}`);
+}
 
-  const trips = Array.from({ length: 40 }, (_, i) => {
-    const c = CORRIDORS[i % CORRIDORS.length]!;
-    const arrive = 5 + Math.floor(rand() * 50);
-    return {
-      traveller_id: travellers[i % travellers.length]!, from_country: c.from, from_city: pick(c.origin), to_city_id: c.city,
-      arrival_date: day(arrive), departure_date: day(arrive - 1), spare_weight_kg: [2, 3, 4, 5, 8][Math.floor(rand() * 5)]!,
-      max_item_value_paise: [30_000, 50_000, 75_000, 1_50_000][Math.floor(rand() * 4)]! * 100, categories: [] as string[],
-      handover_options: rand() > 0.5 ? ["meetup", "airport"] : ["meetup"], passenger_class: "resident_or_indian_origin" as const,
-      note: "Happy to carry small electronics and clothes.", is_sample: true,
-    };
-  });
-  const requests = Array.from({ length: 80 }, (_, i) => {
-    const c = CORRIDORS[i % CORRIDORS.length]!;
-    const item = ITEMS[i % ITEMS.length]!;
-    const priceMinor = Math.round((item.usd * 85.5) / RATE[c.cur]! * 100);
-    const inr = Math.ceil((priceMinor / 100) * RATE[c.cur]!) * 100;
-    return {
-      requester_id: shoppers[i % shoppers.length]!, title: item.title, category_slug: item.cat, quantity: 1, price_minor: priceMinor,
-      price_currency: c.cur, price_inr_paise: inr, fx_rate_date: day(0), india_price_paise: Math.round(inr * (1.15 + rand() * 0.3) / 100) * 100,
-      reward_paise: Math.max(30_000, Math.round((inr * 0.08) / 5_000) * 5_000), from_country: i % 10 === 0 ? null : c.from,
-      deliver_city_id: c.city, needed_by: rand() > 0.2 ? day(15 + Math.floor(rand() * 60)) : null, est_weight_kg: item.w,
-      accepts_duty: rand() > 0.7, is_sample: true,
-    };
-  });
-  const t = await db.from("trips").insert(trips);
-  if (t.error) throw t.error;
-  const r = await db.from("requests").insert(requests);
-  if (r.error) throw r.error;
-  console.log(`inserted ${trips.length} trips, ${requests.length} requests, ${users.length} users (all SAMPLE).`);
+async function person(n: number, name: string, trust: number): Promise<string> {
+  const { data, error } = await db.auth.admin.createUser({ email: `sample${n}@laao.test`, email_confirm: true });
+  if (error) throw error;
+  const { error: e } = await db.from("profiles").update({
+    display_name: name, home_city_id: "bengaluru", onboarded_at: new Date().toISOString(), is_sample: true, trust_score: trust,
+  }).eq("id", data.user.id);
+  if (e) throw e;
+  return data.user.id;
+}
+
+await clear();
+if (!process.argv.includes("--clear")) {
+  // Numbers no older example account uses, so one that was kept is never in the way.
+  const [traveller, shopper] = await Promise.all([person(101, "Rohan M.", 55), person(102, "Meera K.", 40)]);
+  const [t, r] = await Promise.all([
+    db.from("trips").insert({
+      traveller_id: traveller, from_country: "US", from_city: "San Francisco", from_city_id: "san-francisco", to_city_id: "bengaluru", departure_date: day(20), arrival_date: day(21),
+      spare_weight_kg: 4, max_item_value_paise: 5_000_000, handover_options: ["meetup", "airport"], note: "Happy to carry small electronics and clothes.", is_sample: true,
+    }),
+    db.from("requests").insert({
+      requester_id: shopper, title: "Kindle Paperwhite 16 GB", category_slug: "electronics", price_minor: 16_000, price_currency: "USD", price_inr_paise: 1_368_000, india_price_paise: 1_699_900,
+      reward_paise: 120_000, from_country: "US", deliver_city_id: "bengaluru", needed_by: day(45), est_weight_kg: 0.3, is_sample: true,
+    }),
+  ]);
+  if (t.error ?? r.error) throw t.error ?? r.error;
+  console.log("added one example trip and one example request.");
   console.log("Run the matcher: pnpm cron rematch   (with the app running)");
 }
-
-await main();

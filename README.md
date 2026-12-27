@@ -32,7 +32,7 @@ You need **Node 20.9 or later**, **pnpm 10** and a **free Supabase project** use
 4. **Create the schema and reference data.**
    ```sh
    pnpm db:push         # applies supabase/migrations/* and supabase/seed.sql
-   pnpm seed:sample     # optional: 30 users, 40 trips, 80 requests, all marked SAMPLE
+   pnpm seed:sample     # optional: one example trip and one example request, marked SAMPLE
    ```
 
 5. **Run the app.**

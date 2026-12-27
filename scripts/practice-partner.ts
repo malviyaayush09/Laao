@@ -31,7 +31,7 @@ const db = serviceClient();
 const EMAIL = "priya@laao.test";
 const TITLE = "AirPods Pro 3, white (for Priya)";
 const REWARD = 220_000;
-const OPEN_REQUESTS = 2;
+const OPEN_REQUESTS = 1;
 const PICKUP_TITLE = "AirPods at my cousin Meera's (for Priya)";
 const CIRCLE = "practice";
 const site = process.argv.find((a) => a.startsWith("--site="))?.slice(7) ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -68,7 +68,7 @@ async function setUp(): Promise<string> {
   return id;
 }
 
-/** Keeps a couple of requests open so the walkthrough can be repeated. */
+/** Keeps one request of each kind open so the walkthrough can be repeated. */
 async function topUp(id: string): Promise<void> {
   const { count } = await db.from("requests").select("id", { count: "exact", head: true }).eq("requester_id", id).eq("status", "open").eq("kind", "buy");
   for (let i = count ?? 0; i < OPEN_REQUESTS; i++) {
