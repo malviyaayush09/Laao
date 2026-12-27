@@ -8,10 +8,17 @@ const created: string[] = [];
 const run = Date.now();
 const item = `Headphones ${run}`;
 const circle = `Flat 4B ${run}`;
+/**
+ * One admin account used by every run. The admin log can't be changed, so somebody who has made a decision can't be deleted.
+ * It has the role only while this test runs.
+ */
+const ADMIN = "e2e-admin@laao.test";
 const db = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", process.env.SUPABASE_SERVICE_ROLE_KEY ?? "", { auth: { persistSession: false } });
 const idOf = async (email: string) => (await db().from("profile_contacts").select("user_id").eq("email", email).single()).data?.user_id as string;
 
 test.afterAll(async () => {
+  const admin = await idOf(ADMIN);
+  if (admin) await db().from("user_roles").delete().eq("user_id", admin);
   const ids = await Promise.all(created.map((e) => idOf(e).catch(() => "")));
   // Real admins on this database were told about these made-up problems too: take those alerts back.
   await db().from("notifications").delete().eq("event", "admin_review").like("body_params->>title", `%${run}%`);
@@ -24,11 +31,12 @@ test("photos on a request, a problem on its deal, and Laao's decision", async ({
   test.setTimeout(300_000);
   const open = async () => (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
   const [a, b, c] = await Promise.all([open(), open(), open()]);
-  const [emailA, emailB, emailC] = ["a", "b", "c"].map((x) => `e2e-${x}-${run}@laao.test`) as [string, string, string];
-  created.push(emailA, emailB, emailC);
+  const [emailA, emailB] = [`e2e-a-${run}@laao.test`, `e2e-b-${run}@laao.test`];
+  created.push(emailA, emailB);
+  await db().from("profiles").update({ onboarded_at: null }).eq("id", (await idOf(ADMIN)) ?? "00000000-0000-0000-0000-000000000000"); // joins afresh each time
   const join = async (p: Page, email: string, name: string) => { await signIn(p, email); await onboard(p, name); };
-  await Promise.all([join(a, emailA, "Ayush"), join(b, emailB, "Meera"), join(c, emailC, "Laao team")]);
-  const [idA, idC] = await Promise.all([idOf(emailA), idOf(emailC)]);
+  await Promise.all([join(a, emailA, "Ayush"), join(b, emailB, "Meera"), join(c, ADMIN, "Laao team")]);
+  const [idA, idC] = await Promise.all([idOf(emailA), idOf(ADMIN)]);
   await db().from("user_roles").insert({ user_id: idC, role: "admin" });
   const { data: trip } = await db().from("trips").insert({
     traveller_id: idA, from_country: "US", from_city: "San Francisco", to_city_id: "bengaluru", arrival_date: istDate(10), spare_weight_kg: 3, max_item_value_paise: 5_000_000,

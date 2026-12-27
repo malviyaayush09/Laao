@@ -138,5 +138,8 @@ export async function removeTestUsers(emails: string[]): Promise<void> {
   if (photos?.length) await db.storage.from("request-photos").remove(photos.map((p) => p.storage_path as string));
   await db.from("reports").delete().in("reporter_id", ids);
   await Promise.all([db.from("trips").delete().in("traveller_id", ids), db.from("requests").delete().in("requester_id", ids)]);
-  for (const id of ids) await db.auth.admin.deleteUser(id);
+  for (const id of ids) {
+    const { error } = await db.auth.admin.deleteUser(id);
+    if (error) throw new Error(`A test account was left behind (${id}): ${error.message}`);
+  }
 }

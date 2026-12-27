@@ -222,9 +222,12 @@ try {
   await db.from("reports").delete().in("reporter_id", mine);
   // Deals outlive the people in them, so their messages would sit in Moderation for good.
   await db.from("messages").delete().in("sender_id", mine);
+  const { data: stopped } = await db.from("deals").select("id").in("requester_id", mine).eq("status", "DISPUTED");
+  for (const d of stopped ?? []) await db.rpc("apply_deal_transition", { p_deal_id: d.id, p_expected: "DISPUTED", p_event: "resolve_refund", p_actor_id: null, p_actor_kind: "admin" });
   await Promise.all([db.from("trips").delete().in("traveller_id", mine), db.from("requests").delete().in("requester_id", mine)]);
   if (photoPaths.length) await db.storage.from("pickup-photos").remove(photoPaths);
   await db.from("circles").delete().like("slug", "review-%");
-  await Promise.all(mine.map((id) => db.auth.admin.deleteUser(id)));
+  // One at a time: two people in the same deal, deleted together, can block each other.
+  for (const id of mine) { const { error } = await db.auth.admin.deleteUser(id); if (error) console.log(`left behind ${id}: ${error.message}`); }
   lap(`removed ${mine.length} test users`);
 }
