@@ -177,6 +177,19 @@ The owner found the example posts confusing and asked for one or two, plus a how
   Readable without an account. Linked from the landing page, the top bar, the sidebar, settings, and home until your first deal.
 - The pickup steps show only when `PICKUPS_ENABLED=true`. The Hindi needs a native check, like the rest.
 
+### Redesign from zero: The Bag (27 Dec 2026, branch `redesign-zero`)
+
+The owner rejected two earlier redesigns as reskins, then picked The Bag from three from-zero directions. Rules are in `docs/DESIGN.md`.
+- Every screen was laid out again: landing, home, explore, posting, trips, requests, deals, chat, pickups, circles, profile, settings,
+  notifications, sign-in, joining, guide, legal, admin, loading, error, not-found, offline page and app icon.
+- No change to server code, database, routes or dependencies. Two small display changes: once an item is collected, "I've departed" now comes
+  before "I can't fly", and admin tables are listed by name.
+- Checked on a production build: 1,059 unit tests, 34 access tests, 9 browser tests; 46 pages in light, dark and Hindi with no axe (WCAG AA) faults
+  left, no overflow at 360 to 1920 px, touch targets 44 px. Lighthouse mobile: home 89, explore 87, request 89; accessibility 100.
+  Not run: the Google sign-in stand-in and practice-partner tests (each needs its own server). Hindi needs a native check, like the rest.
+- Not used any more, waiting for the owner's yes to delete: `world-map.tsx`, `route-strip.tsx`, `icons.tsx`, `public/maps`, the Overpass font
+  package, and the `/design-preview` page.
+
 ## Phase 2 — Trust and money
 
 - [ ] Razorpay Route behind PaymentProvider: order, held transfer, release, reverse, refund

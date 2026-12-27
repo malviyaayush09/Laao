@@ -30,7 +30,7 @@ export default async function LegalPage({ params }: { params: Promise<{ locale: 
           <li key={r.id} className="py-4">
             <p>{r.description}</p>
             <p className="mt-1 text-sm text-quiet">
-              {r.value_paise ? `${formatInr(r.value_paise)}, ` : ""}{formatDay(r.effective_from)}, <a href={r.source_url} className="underline" target="_blank" rel="noreferrer">{tc("source")}</a>
+              {r.value_paise ? `${formatInr(r.value_paise)}, ` : ""}{formatDay(r.effective_from)}, <a href={r.source_url} className="word" target="_blank" rel="noreferrer">{tc("source")}</a>
               {r.needs_verification ? ` (${tc("needsVerification").toLowerCase()})` : ""}
             </p>
           </li>
@@ -45,7 +45,7 @@ export default async function LegalPage({ params }: { params: Promise<{ locale: 
       <ul className="lines">
         {[...seen.entries()].map(([k, v]) => (
           <li key={k} className="py-4">
-            <span className={v.level === "prohibited" ? "font-semibold text-alarm" : "font-semibold"}>{tr(k as never)}</span>. <a href={v.url} className="text-sm underline" target="_blank" rel="noreferrer">{tc("source")}</a>{v.verify ? <span className="text-sm text-quiet"> ({tc("needsVerification").toLowerCase()})</span> : null}
+            <span className={v.level === "prohibited" ? "font-semibold text-alarm" : "font-semibold"}>{tr(k as never)}</span>. <a href={v.url} className="word text-sm" target="_blank" rel="noreferrer">{tc("source")}</a>{v.verify ? <span className="text-sm text-quiet"> ({tc("needsVerification").toLowerCase()})</span> : null}
           </li>
         ))}
       </ul>

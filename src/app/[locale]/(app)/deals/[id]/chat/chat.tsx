@@ -94,7 +94,7 @@ export function Chat({ dealId, me, otherId, initial, blocked }: { dealId: string
 
   return (
     <>
-      <Case>
+      <Case scrolls={t("title")}>
         {optimistic.length === 0 ? <p className="name max-w-[30ch]">{t("empty")}</p> : null}
         <ol className="flex flex-col gap-1.5" aria-live="polite" aria-label={t("title")}>
           {optimistic.map((m, i) => {

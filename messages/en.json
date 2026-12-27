@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Laao — get it brought home",
+    "title": "Laao: get it brought home",
     "description": "Match travellers flying into India with people who want something bought abroad. Safe handovers, plain prices."
   },
   "common": {
@@ -262,7 +262,7 @@
     "visibility": "Who can see this",
     "submit": "Post request",
     "posted": "Request posted. We are matching it now.",
-    "prohibited": "We can't post this: {reason}. See the prohibited items list.",
+    "prohibited": "We can't post this: {reason}.",
     "restricted": "Heads-up: {reason}. The traveller may decline.",
     "landedTitle": "What it costs you",
     "itemPrice": "Item price",
@@ -272,7 +272,7 @@
     "total": "Total",
     "indiaLine": "In India",
     "youSave": "You save {amount} ({pct}%)",
-    "notCheaper": "Not cheaper than buying in India — by {amount}.",
+    "notCheaper": "Costs {amount} more than buying in India.",
     "noIndiaPrice": "Add the Indian price to see your savings.",
     "detailNeeded": "Needed by {date}",
     "noDeadline": "No deadline",
@@ -314,7 +314,7 @@
     "title": "Make an offer",
     "reward": "Reward (₹)",
     "message": "Message (optional)",
-    "messageHint": "No phone numbers — they unlock after both accept.",
+    "messageHint": "No phone numbers. They unlock after you both accept.",
     "send": "Send offer",
     "sent": "Offer sent. They have 48 hours to reply.",
     "allowanceOver": "Accepting this would take you over your customs allowance by {amount}.",

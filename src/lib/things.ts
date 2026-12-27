@@ -19,7 +19,7 @@ const WORDS: [RegExp, ThingName][] = [
   [/\b(perfume|serum|cream|lipstick|sunscreen)\b/i, "beauty"],
 ];
 const CATEGORY: Record<string, ThingName> = {
-  electronics: "headphones", phone: "phone", laptop: "laptop", watch: "watch", cosmetics: "beauty", clothing: "kurta", shoes: "shoes", toys: "bricks", books: "book", supplements: "jar", baby: "baby", food: "chocolate",
+  phone: "phone", laptop: "laptop", watch: "watch", cosmetics: "beauty", clothing: "kurta", shoes: "shoes", toys: "bricks", books: "book", supplements: "jar", baby: "baby", food: "chocolate",
 };
 
 export function thingFor(title: string, category?: string | null): ThingName {

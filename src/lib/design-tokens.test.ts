@@ -31,3 +31,22 @@ describe("design tokens", () => {
     expect(block(':root:not([data-theme="light"])')).toBe(block(':root[data-theme="dark"]'));
   });
 });
+
+/** Words on a tag or a notice are painted by CSS that automatic page checkers can't see through, so the pairs are checked here. */
+describe("contrast", () => {
+  const css = readFileSync("src/app/tokens.css", "utf8");
+  const read = (block: string) => Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]?.trim()])) as Record<string, string>;
+  const day = read(css.slice(css.indexOf(":root {"), css.indexOf("@media")));
+  const night = { ...day, ...read(css.slice(css.indexOf(':root[data-theme="dark"]'), css.indexOf("@theme"))) };
+  const hex = (t: Record<string, string>, name: string): string => { const v = t[name] ?? ""; const ref = /^var\((--[\w-]+)\)$/.exec(v)?.[1]; return ref ? hex(t, ref) : v; };
+  const light = (h: string) => { const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a: string, b: string) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p) as [number, number]; return (x + 0.05) / (y + 0.05); };
+  const words: [string, string][] = [["--tag-ink", "--tag"], ["--tag-ink", "--tag-over"], ["--slip-ink", "--slip"], ["--white", "--alarm-fill"], ["--white", "--done-fill"], ["--shell-quiet", "--shell-deep"],
+    ...["shell", "lining", "paper"].flatMap((s) => ["ink", "quiet", "alarm", "done"].map((r): [string, string] => [`--${s}-${r}`, `--${s}-ground`])),
+    ...["shell", "lining", "paper"].flatMap((s) => ["ink", "quiet"].map((r): [string, string] => [`--${s}-${r}`, `--${s}-field`]))];
+  const edges = ["shell", "lining", "paper"].map((s): [string, string] => [`--${s}-edge`, `--${s}-ground`]);
+  it.each([["day", day], ["night", night]] as const)("holds by %s: 4.5 for words, 3 for the edge of a field", (_, t) => {
+    const low = [...words.map((p) => [...p, 4.5] as const), ...edges.map((p) => [...p, 3] as const)].filter(([a, b, min]) => ratio(hex(t, a), hex(t, b)) < min);
+    expect(low.map(([a, b]) => `${a} on ${b}: ${ratio(hex(t, a), hex(t, b)).toFixed(2)}`)).toEqual([]);
+  });
+});
