@@ -14,7 +14,6 @@ export async function Landing() {
     <>
       <PublicBar label={tn("primary")}>
         <Link href="/guide" className="go">{tn("guide")}</Link>
-        <Link href="/" locale="hi" lang="hi" className="go">हिन्दी</Link>
         <Link href="/sign-in" className="go go-on">{tc("signIn")}</Link>
       </PublicBar>
       <main id="main" className="pb-0">

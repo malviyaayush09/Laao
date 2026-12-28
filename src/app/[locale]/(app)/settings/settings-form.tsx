@@ -1,23 +1,29 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Select } from "@/components/ui/field";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { signOut } from "@/server/actions/auth";
+import { settle } from "@/lib/settle";
 import { setPreferences } from "@/server/actions/social";
 
 export function SettingsForm({ locale, theme }: { locale: "en" | "hi"; theme: "system" | "light" | "dark" }) {
   const t = useTranslations("settings");
-  const router = useRouter();
+  const tc = useTranslations("common");
   const pathname = usePathname();
   const [, start] = useTransition();
+  const [switching, setSwitching] = useState(false);
   return (
     <div className="flex max-w-(--form) flex-col gap-5">
-      <Field label={t("language")} htmlFor="lang">
-        <Select id="lang" defaultValue={locale} onChange={(e) => {
+      <Field label={t("language")} htmlFor="lang" hint={switching ? tc("loading") : undefined}>
+        <Select id="lang" defaultValue={locale} aria-disabled={switching} onChange={async (e) => {
           const next = e.target.value === "hi" ? "hi" : "en";
-          start(async () => { await setPreferences({ locale: next }); router.replace(pathname, { locale: next }); });
+          setSwitching(true);
+          await settle(setPreferences({ locale: next }));
+          // A full load, so no page fetched ahead in the old language is left behind. The address switches it even if saving failed.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- see above
+          window.location.assign(`/${next}${pathname}`);
         }}>
           <option value="en">English</option>
           <option value="hi">हिन्दी</option>

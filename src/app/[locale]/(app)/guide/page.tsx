@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Case } from "@/components/laao/case";
 import { PublicBar } from "@/components/laao/public-bar";
 import { buttonVariants } from "@/components/ui/button";
@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** How to use Laao, one situation at a time. Anyone can read it, signed in or not. */
 export default async function GuidePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ for?: string }> }) {
   setRequestLocale((await params).locale);
-  const [t, tn, tc, locale, viewer, sp] = await Promise.all([getTranslations("guide"), getTranslations("nav"), getTranslations("common"), getLocale(), getViewer(), searchParams]);
+  const [t, tn, tc, viewer, sp] = await Promise.all([getTranslations("guide"), getTranslations("nav"), getTranslations("common"), getViewer(), searchParams]);
   const paths: Path[] = serverEnv().PICKUPS_ENABLED === "true" ? ["shop", "carry", "pickup"] : ["shop", "carry"];
   const path = paths.find((p) => p === sp.for) ?? "shop";
   const inApp = Boolean(viewer?.profile.onboarded_at);
@@ -71,7 +71,6 @@ export default async function GuidePage({ params, searchParams }: { params: Prom
   return (
     <>
       <PublicBar label={tn("primary")}>
-        <Link href={`/guide?for=${path}`} locale={locale === "hi" ? "en" : "hi"} className="go">{locale === "hi" ? "English" : "हिन्दी"}</Link>
         <Link href="/sign-in" className="go">{tc("signIn")}</Link>
       </PublicBar>
       <main id="main">{body}</main>

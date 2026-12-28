@@ -201,6 +201,8 @@ The owner approved four things needed before people they know use it. No databas
 - **Circles.** Whoever runs one is told when someone joins, and members can report it. Requests can be reported too.
 - **Home.** One thing to do next, large. Then "You're bringing", "Coming to you" and three suggestions at most.
 - Admins get an alert for every report. **Nobody has the admin role on the practice database yet, so these alerts reach no one until someone does.**
+- Fixed: the welcome page offered only Hindi, even in Hindi, so there was no way back to English. Every signed-out page now has one switch
+  (`language-link.tsx`) that keeps you on the same page. Settings reloads the page in the new language. Test: `tests/e2e/language.spec.ts`.
 - Fixed on the way: names and titles people type were put into emails without being made safe first.
 - New guard test: text used in the browser must be on the list that is sent there (`src/i18n/client-namespaces.ts`).
 - Checked: 1,131 unit tests, 36 access tests, 10 browser tests including `tests/e2e/problem.spec.ts`; 48 pages with no axe faults in light and in dark Hindi;
