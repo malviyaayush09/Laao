@@ -136,6 +136,9 @@ The owner approved `docs/proposals/pickup-and-bring.md`, including its database 
 - `pnpm practice` plays both sides of a pickup and prints an invite link to its practice circle.
 - **The free Cloudflare plan is not enough for the public.** Measured on the test site: 824 of 1,014 requests used more than the plan's 10 ms
   of processing (median 16 ms, slowest 323 ms), and 9 were stopped with `exceededCpu`. People see a 503 page. The live site needs Workers Paid.
+  Again on 28 Dec 2026 with the friends-ready version: median 18 ms over 1,105 requests, so no heavier than before. 42 pages opened one after
+  another were all fine, but one person tapping quickly for over a minute, straight after a busier test, had 7 of 21 pages and 4 of 13 photos
+  stopped (error 1102).
 - Fixed on the way: a request that fails before reaching the app shows a message instead of replacing the page; a tap still counts if the
   person leaves straight away; a deal both people have rated completes even if that step was cut off; a form choice made at the moment
   the page became ready was undone.

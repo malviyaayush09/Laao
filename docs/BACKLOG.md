@@ -19,3 +19,4 @@
 | Moderation: "Open deal" under flagged messages opens only for people in that deal, and flags show as codes (`advance_payment`) | An admin gets "not found". Stopped deals show everything on the Moderation page itself | Friends-ready build, 27 Dec 2026 |
 | Let the other person add their side in writing when a problem is reported, with photos | Today they answer in the chat, which Laao reads | Friends-ready build, 27 Dec 2026 |
 | Let an admin delete their account. Needs a migration | `audit_admin` can't be changed, so the database refuses to remove anyone who has made an admin decision; "Delete my account" fails for them | Friends-ready build, 27 Dec 2026 |
+| Keep the end of the address when the language is switched in the first moment after opening a page | Until the page's JavaScript is ready the link has no `?next=` or `?for=`, so somebody signing in from an invite lands on Home instead of the invite | Test site check, 28 Dec 2026 |
